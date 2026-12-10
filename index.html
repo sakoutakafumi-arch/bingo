@@ -61,7 +61,7 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
   <div id="guestBar" class="bg-[#1b3f26] border border-[#d4af37] rounded-xl px-3 py-2 flex items-center justify-between shadow">
     <div class="flex items-center gap-1.5">
       <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse"></span>
-      <span id="connText" class="text-[11px] text-[#f9d77e]">サーバー接続中...</span>
+      <span id="connText" class="text-[11px] text-[#f9d77e]">同期準備中...</span>
     </div>
     <button id="refreshBtn" class="bg-[#d4af37] text-[#5c1313] text-[11px] px-2.5 py-1 rounded-lg border border-white">🔄 最新に更新</button>
   </div>
@@ -153,15 +153,14 @@ try {
   if (params.get('mode') === 'host') sessionStorage.setItem('bingo_host', '1');
   let isHost = sessionStorage.getItem('bingo_host') === '1';
 
-  // 新トピック（レート制限リセット＆超軽量パケット通信）
-  const TOPIC = 'fumiya-bingo-2026-fast-sync-v4';
+  const TOPIC = 'fumiya-bingo-2026-sakoutakafumi-live';
   const NTFY_URL = 'https://ntfy.sh/' + TOPIC;
   let isSoundOn = true;
   let activeIdx = null;
-  let syncQueueTimer = null;
-  let pendingRevealIdx = null;
+  let lastSeenMsgId = '';
 
   let state = {
+    seq: 0,
     currentNumber: '--',
     drawnNumbers: [],
     avatar: null,
@@ -175,15 +174,15 @@ try {
   };
 
   try {
-    const raw = localStorage.getItem('bingo_svg_v4');
+    const raw = localStorage.getItem('bingo_svg_v5');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.prizes) && parsed.prizes.length === 16) state = parsed;
     }
-  } catch (e) { localStorage.removeItem('bingo_svg_v4'); }
+  } catch (e) { localStorage.removeItem('bingo_svg_v5'); }
 
   function saveLocal() {
-    try { localStorage.setItem('bingo_svg_v4', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('bingo_svg_v5', JSON.stringify(state)); } catch (e) {}
   }
 
   function applyMode() {
@@ -210,7 +209,6 @@ try {
     render();
   }
 
-  // タイトル5回タップで司会者モード切替
   let taps = 0, tapTimer = null;
   document.getElementById('secretTitle').addEventListener('click', () => {
     taps++;
@@ -225,10 +223,12 @@ try {
     }
   });
 
-  // 超軽量圧縮パケット生成（通信制限に引っかからない約250バイトのデータ）
-  function buildCompactPacket(revealIdx = null) {
+  function buildPacket(revealIdx = null) {
+    state.seq = (state.seq || 0) + 1;
+    saveLocal();
     return {
       t: 'S',
+      q: state.seq,
       c: state.currentNumber,
       d: state.drawnNumbers,
       p: state.prizes.map(x => [x.id, x.key, x.name, x.isOpen ? 1 : 0, x.isRevealing ? 1 : 0]),
@@ -236,7 +236,9 @@ try {
     };
   }
 
-  function applyCompactPacket(pkt) {
+  function applyPacket(pkt, isHistoryFetch = false) {
+    if (!pkt || pkt.t !== 'S') return false;
+    state.seq = pkt.q || 0;
     state.currentNumber = pkt.c;
     state.drawnNumbers = pkt.d || [];
     if (Array.isArray(pkt.p) && pkt.p.length === 16) {
@@ -245,18 +247,25 @@ try {
         key: arr[1],
         name: arr[2],
         isOpen: arr[3] === 1,
-        isRevealing: arr[4] === 1
+        isRevealing: !isHistoryFetch && (arr[4] === 1)
       }));
     }
+    saveLocal();
+    render();
+    if (!isHistoryFetch && pkt.r !== null && pkt.r !== undefined) {
+      openModal(pkt.r);
+    }
+    return true;
   }
 
-  // レートリミット回避・自動リトライ付き送信
-  async function postWithRetry(payloadObj, attempt = 1) {
+  async function pushState(revealIdx = null) {
     const stEl = document.getElementById('hostStatus');
+    if (stEl) stEl.textContent = '📡 送信中...';
+    const pkt = buildPacket(revealIdx);
     try {
       const res = await fetch(NTFY_URL, {
         method: 'POST',
-        body: JSON.stringify(payloadObj)
+        body: JSON.stringify(pkt)
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       if (stEl) {
@@ -265,69 +274,78 @@ try {
         setTimeout(() => { stEl.textContent = '● 配信待機OK'; }, 1500);
       }
     } catch (e) {
-      if (attempt <= 3) {
-        if (stEl) {
-          stEl.textContent = `⏳ 再送中(${attempt})...`;
-          stEl.className = 'text-amber-300';
-        }
-        setTimeout(() => postWithRetry(payloadObj, attempt + 1), 1500 * attempt);
-      } else if (stEl) {
-        stEl.textContent = '⚠️ 通信混雑・再同期を押してください';
-        stEl.className = 'text-red-300';
+      if (stEl) {
+        stEl.textContent = '⏳ 再送中...';
+        stEl.className = 'text-amber-300';
       }
+      setTimeout(async () => {
+        try {
+          await fetch(NTFY_URL, { method: 'POST', body: JSON.stringify(pkt) });
+          if (stEl) { stEl.textContent = '● 同期完了！'; stEl.className = 'text-emerald-300'; }
+        } catch (err) {
+          if (stEl) { stEl.textContent = '⚠️ 再同期を押してください'; stEl.className = 'text-red-300'; }
+        }
+      }, 1500);
     }
   }
 
-  function scheduleSync(revealIdx = null, immediate = false) {
-    if (revealIdx !== null) pendingRevealIdx = revealIdx;
-    const stEl = document.getElementById('hostStatus');
-    if (stEl) stEl.textContent = '📡 送信中...';
-
-    clearTimeout(syncQueueTimer);
-    const delay = immediate ? 50 : 350;
-    syncQueueTimer = setTimeout(() => {
-      const rIdx = pendingRevealIdx;
-      pendingRevealIdx = null;
-      postWithRetry(buildCompactPacket(rIdx));
-    }, delay);
+  // サーバー上の最新メッセージ履歴を直接取得する関数（途中参加・スリープ復帰対策）
+  async function pullLatestFromServer() {
+    if (isHost) return;
+    try {
+      const res = await fetch(`${NTFY_URL}/json?poll=1&since=all`);
+      if (!res.ok) return;
+      const text = await res.text();
+      const lines = text.trim().split('\n').filter(Boolean);
+      let latestStatePkt = null;
+      let latestAvaImg = null;
+      for (const line of lines) {
+        try {
+          const env = JSON.parse(line);
+          if (!env.message) continue;
+          const msg = JSON.parse(env.message);
+          if (msg.t === 'S') latestStatePkt = msg;
+          if (msg.t === 'A' && msg.img) latestAvaImg = msg.img;
+        } catch (e) {}
+      }
+      if (latestAvaImg) {
+        state.avatar = latestAvaImg;
+        saveLocal();
+      }
+      if (latestStatePkt) {
+        applyPacket(latestStatePkt, true);
+      } else {
+        render();
+      }
+      document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+      document.getElementById('connText').textContent = '最新状態に同期済み';
+    } catch (e) {}
   }
 
-  function startSSE() {
-    const es = new EventSource(NTFY_URL + '/sse');
+  function startRealtime() {
+    if (!isHost) {
+      pullLatestFromServer();
+      // 念のため5秒ごとに最新状態をチェック（SSEがスマホで切れた場合のバックアップ）
+      setInterval(pullLatestFromServer, 5000);
+    }
+
+    const es = new EventSource(`${NTFY_URL}/sse`);
     es.onopen = () => {
       if (!isHost) {
         document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-        document.getElementById('connText').textContent = 'リアルタイム接続完了';
-        fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'R' }) }).catch(()=>{});
-      }
-    };
-    es.onerror = () => {
-      if (!isHost) {
-        document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping';
-        document.getElementById('connText').textContent = '再接続中...';
+        document.getElementById('connText').textContent = 'リアルタイム接続中';
       }
     };
     es.onmessage = (ev) => {
       try {
         const env = JSON.parse(ev.data);
-        if (!env.message) return;
+        if (!env.message || env.id === lastSeenMsgId) return;
+        lastSeenMsgId = env.id;
         const msg = JSON.parse(env.message);
-        if (isHost && msg.t === 'R') {
-          scheduleSync(null, true);
-          if (state.avatar) {
-            setTimeout(() => {
-              fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'A', img: state.avatar }) }).catch(()=>{});
-            }, 600);
-          }
-        }
         if (!isHost) {
           if (msg.t === 'S') {
-            applyCompactPacket(msg);
-            saveLocal();
-            render();
-            if (msg.r !== null && msg.r !== undefined) {
-              openModal(msg.r);
-            }
+            applyPacket(msg, false);
+            document.getElementById('connText').textContent = 'リアルタイム同期完了';
           } else if (msg.t === 'A' && msg.img) {
             state.avatar = msg.img;
             saveLocal();
@@ -345,8 +363,7 @@ try {
       img.onload = () => {
         const c = document.createElement('canvas');
         const size = 80;
-        c.width = size;
-        c.height = size;
+        c.width = size; c.height = size;
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
@@ -472,7 +489,7 @@ try {
     p.isRevealing = p.isOpen;
     saveLocal();
     render();
-    scheduleSync(p.isOpen ? activeIdx : null, true);
+    pushState(p.isOpen ? activeIdx : null);
     openModal(activeIdx);
     if (p.isOpen) {
       setTimeout(() => {
@@ -488,7 +505,7 @@ try {
     p.name = document.getElementById('mNameInput').value || p.name;
     saveLocal();
     render();
-    scheduleSync(null, true);
+    pushState(null);
     document.getElementById('modal').classList.add('hidden');
   };
 
@@ -503,7 +520,7 @@ try {
         clearInterval(iv);
         state.currentNumber = n;
         state.drawnNumbers.unshift(n);
-        saveLocal(); render(); scheduleSync(null, false); beep(660, 0.3);
+        saveLocal(); render(); pushState(null); beep(660, 0.3);
         btn.disabled = false;
       }
     }, 60);
@@ -516,18 +533,18 @@ try {
       [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
     }
     state.prizes.forEach((p, idx) => p.id = idx + 1);
-    saveLocal(); render(); scheduleSync(null, true);
+    saveLocal(); render(); pushState(null);
     alert('景品をシャッフルしました！🔀');
   };
 
   document.getElementById('resetBtn').onclick = () => {
     if (!isHost || !confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？')) return;
     state.currentNumber = '--'; state.drawnNumbers = [];
-    saveLocal(); render(); scheduleSync(null, true);
+    saveLocal(); render(); pushState(null);
   };
 
   document.getElementById('syncBtn').onclick = () => {
-    scheduleSync(null, true);
+    pushState(null);
     if (state.avatar) {
       setTimeout(() => {
         fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'A', img: state.avatar }) }).catch(()=>{});
@@ -535,14 +552,14 @@ try {
     }
   };
   document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
-  document.getElementById('refreshBtn').onclick = (e) => {
-    e.target.textContent = '⏳ 受信中...';
-    fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'R' }) }).catch(()=>{});
-    setTimeout(() => { e.target.textContent = '🔄 最新に更新'; }, 1200);
+  document.getElementById('refreshBtn').onclick = async (e) => {
+    e.target.textContent = '⏳ 取得中...';
+    await pullLatestFromServer();
+    e.target.textContent = '🔄 最新に更新';
   };
 
   applyMode();
-  startSSE();
+  startRealtime();
 } catch (err) {
   alert('エラー: ' + err.message);
 }
