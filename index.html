@@ -45,7 +45,7 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
   <div id="hostPanel" class="hidden bg-[#8b1a1a] border-2 border-[#d4af37] rounded-xl p-3 space-y-2 text-center shadow-xl">
     <div class="flex justify-between text-[11px] text-[#f9d77e]">
       <span>🎤 司会者操作パネル</span>
-      <span id="hostStatus" class="text-emerald-300">● 配信待機OK</span>
+      <span id="hostStatus" class="text-yellow-300">● 待機中</span>
     </div>
     <button id="drawBtn" class="w-full bg-gradient-to-r from-[#d4af37] via-[#f7e492] to-[#c29b28] text-[#5c1313] text-lg py-3.5 rounded-xl border-b-4 border-[#9c7b1f] shadow-lg active:translate-y-0.5">
       🎲 次の数字を抽選！
@@ -60,8 +60,8 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
 
   <div id="guestBar" class="bg-[#1b3f26] border border-[#d4af37] rounded-xl px-3 py-2 flex items-center justify-between shadow">
     <div class="flex items-center gap-1.5">
-      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-      <span id="connText" class="text-[11px] text-[#f9d77e]">同期完了（接続OK）</span>
+      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse"></span>
+      <span id="connText" class="text-[11px] text-[#f9d77e]">サーバー確認中...</span>
     </div>
     <button id="refreshBtn" class="bg-[#d4af37] text-[#5c1313] text-[11px] px-2.5 py-1 rounded-lg border border-white">🔄 最新に更新</button>
   </div>
@@ -153,13 +153,14 @@ try {
   if (params.get('mode') === 'host') sessionStorage.setItem('bingo_host', '1');
   let isHost = sessionStorage.getItem('bingo_host') === '1';
 
-  // 完全に新しい専用エンドポイント（4KBパケット専用）
-  const TOPIC = 'fumiya-bingo-party-master-2026-v9';
+  const TOPIC = 'fumiya-bingo-2026-kurashiki-v10';
   const NTFY_URL = 'https://ntfy.sh/' + TOPIC;
   let isSoundOn = true;
   let activeIdx = null;
+  let lastAppliedSeq = -1;
 
   let state = {
+    seq: 0,
     currentNumber: '--',
     drawnNumbers: [],
     avatar: null,
@@ -173,15 +174,15 @@ try {
   };
 
   try {
-    const raw = localStorage.getItem('bingo_final_v9');
+    const raw = localStorage.getItem('bingo_v10');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.prizes)) state = parsed;
     }
-  } catch (e) { localStorage.removeItem('bingo_final_v9'); }
+  } catch (e) { localStorage.removeItem('bingo_v10'); }
 
   function saveLocal() {
-    try { localStorage.setItem('bingo_final_v9', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('bingo_v10', JSON.stringify(state)); } catch (e) {}
   }
 
   function applyMode() {
@@ -218,111 +219,144 @@ try {
       isHost = !isHost;
       sessionStorage.setItem('bingo_host', isHost ? '1' : '0');
       applyMode();
+      if (isHost) syncToServer(null);
       alert(isHost ? '🎤 司会者モードに切り替えました！' : '👥 参加者モードに切り替えました！');
     }
   });
 
-  // 超軽量パケット送信
+  // CORS制限に引っかからないシンプルPOST送信
   async function syncToServer(revealIdx = null) {
     if (!isHost) return;
     const stEl = document.getElementById('hostStatus');
-    if (stEl) stEl.textContent = '📡 同期中...';
+    state.seq = (state.seq || 0) + 1;
+    saveLocal();
+
+    if (stEl) {
+      stEl.textContent = `📡 送信中(#${state.seq})...`;
+      stEl.className = 'text-yellow-300';
+    }
 
     const payload = {
+      q: state.seq,
       n: state.currentNumber,
       h: state.drawnNumbers,
-      o: state.prizes.map(p => p.isOpen ? 1 : 0),
+      p: state.prizes.map(p => [p.id, p.key, p.name, p.isOpen ? 1 : 0]),
       r: revealIdx
     };
 
     try {
-      await fetch(NTFY_URL, {
+      const res = await fetch(NTFY_URL, {
         method: 'POST',
-        body: JSON.stringify(payload),
-        headers: { 'Title': 'BINGO_UPDATE' }
+        body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       if (stEl) {
-        stEl.textContent = '● 配信中';
+        stEl.textContent = `● 送信OK (#${state.seq})`;
         stEl.className = 'text-emerald-300';
       }
     } catch (e) {
       if (stEl) {
-        stEl.textContent = '⚠️ 送信エラー（再試行）';
-        stEl.className = 'text-amber-300';
+        stEl.textContent = `⚠️ 送信失敗: ${e.message}`;
+        stEl.className = 'text-red-300';
       }
     }
   }
 
-  // サーバーからデータを取得して反映
+  function applyReceivedPayload(pkt, isPoll) {
+    if (!pkt || pkt.n === undefined) return false;
+    const incomingSeq = pkt.q || 0;
+    if (incomingSeq <= lastAppliedSeq) return true;
+    lastAppliedSeq = incomingSeq;
+
+    state.seq = incomingSeq;
+    state.currentNumber = pkt.n;
+    state.drawnNumbers = pkt.h || [];
+    if (Array.isArray(pkt.p) && pkt.p.length === 16) {
+      state.prizes = pkt.p.map((arr, idx) => {
+        const wasOpen = state.prizes[idx] ? state.prizes[idx].isOpen : false;
+        const nowOpen = arr[3] === 1;
+        return {
+          id: arr[0],
+          key: arr[1],
+          name: arr[2],
+          isOpen: nowOpen,
+          isRevealing: !wasOpen && nowOpen
+        };
+      });
+    }
+    saveLocal();
+    render();
+
+    if (!isPoll && pkt.r !== null && pkt.r !== undefined) {
+      openModal(pkt.r);
+    }
+    return true;
+  }
+
   async function pullFromServer() {
     if (isHost) return;
+    const dot = document.getElementById('connDot');
+    const txt = document.getElementById('connText');
     try {
-      const res = await fetch(`${NTFY_URL}/json?poll=1&since=all`);
-      if (!res.ok) return;
+      const res = await fetch(`${NTFY_URL}/json?poll=1&since=all&_=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
       const lines = text.trim().split('\n').filter(Boolean);
-      let lastPkt = null;
+      let latestPkt = null;
+      let latestAva = null;
 
       for (const line of lines) {
         try {
           const env = JSON.parse(line);
           if (env.message) {
             const msg = JSON.parse(env.message);
-            if (msg && msg.n !== undefined) {
-              lastPkt = msg;
-            }
+            if (msg && msg.n !== undefined) latestPkt = msg;
+            if (msg && msg.ava) latestAva = msg.ava;
           }
         } catch (e) {}
       }
 
-      if (lastPkt) {
-        state.currentNumber = lastPkt.n;
-        state.drawnNumbers = lastPkt.h || [];
-        if (Array.isArray(lastPkt.o) && lastPkt.o.length === 16) {
-          lastPkt.o.forEach((val, idx) => {
-            if (state.prizes[idx]) {
-              state.prizes[idx].isOpen = (val === 1);
-            }
-          });
-        }
+      if (latestAva && state.avatar !== latestAva) {
+        state.avatar = latestAva;
         saveLocal();
         render();
-        if (lastPkt.r !== null && lastPkt.r !== undefined) {
-          openModal(lastPkt.r);
-        }
-        document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-        document.getElementById('connText').textContent = '同期完了（接続OK）';
       }
-    } catch (e) {}
+
+      if (latestPkt) {
+        applyReceivedPayload(latestPkt, true);
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        txt.textContent = `同期完了 (#${latestPkt.q || 1})`;
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-yellow-400';
+        txt.textContent = '司会者の開始待ち...';
+      }
+    } catch (e) {
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+      txt.textContent = `通信エラー (${e.message})`;
+    }
   }
 
   function startSync() {
     if (!isHost) {
       pullFromServer();
-      // 3秒に1回、自動で最新状態を定期取得（スリープ復帰・通信断でも自動復活）
-      setInterval(pullFromServer, 3000);
+      setInterval(pullFromServer, 2500);
     }
 
-    // リアルタイム通知（SSE）も並行して待機
     const es = new EventSource(`${NTFY_URL}/sse`);
     es.onmessage = (ev) => {
       try {
         const env = JSON.parse(ev.data);
         if (env.message && !isHost) {
           const msg = JSON.parse(env.message);
-          if (msg && msg.n !== undefined) {
-            state.currentNumber = msg.n;
-            state.drawnNumbers = msg.h || [];
-            if (Array.isArray(msg.o) && msg.o.length === 16) {
-              msg.o.forEach((val, idx) => {
-                if (state.prizes[idx]) state.prizes[idx].isOpen = (val === 1);
-              });
-            }
+          if (msg && msg.ava) {
+            state.avatar = msg.ava;
             saveLocal();
             render();
-            if (msg.r !== null && msg.r !== undefined) {
-              openModal(msg.r);
-            }
+          }
+          if (msg && msg.n !== undefined) {
+            applyReceivedPayload(msg, false);
+            document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            document.getElementById('connText').textContent = `リアルタイム同期 (#${msg.q || 1})`;
           }
         }
       } catch (e) {}
@@ -335,13 +369,13 @@ try {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
-        const size = 90;
+        const size = 80;
         c.width = size; c.height = size;
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         c.getContext('2d').drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        cb(c.toDataURL('image/jpeg', 0.6));
+        cb(c.toDataURL('image/jpeg', 0.5));
       };
       img.src = e.target.result;
     };
@@ -353,10 +387,11 @@ try {
   document.getElementById('btnAvatar').onclick = triggerAvatar;
   document.getElementById('avaInput').onchange = (e) => {
     if (!e.target.files[0]) return;
-    compressAvatar(e.target.files[0], (data) => {
+    compressAvatar(e.target.files[0], async (data) => {
       state.avatar = data;
       saveLocal();
       render();
+      try { await fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ ava: data }) }); } catch (err) {}
     });
   };
 
@@ -518,7 +553,7 @@ try {
   document.getElementById('syncBtn').onclick = () => syncToServer(null);
   document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
   document.getElementById('refreshBtn').onclick = async (e) => {
-    e.target.textContent = '⏳ 同期中...';
+    e.target.textContent = '⏳ 確認中...';
     await pullFromServer();
     setTimeout(() => { e.target.textContent = '🔄 最新に更新'; }, 800);
   };
