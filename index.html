@@ -1,862 +1,431 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>フミヤのビンゴパーティー ＆ 16景品ボード</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Yusei+Magic&display=swap');
-    body {
-      font-family: 'Yusei Magic', 'Mochiy Pop One', 'Helvetica Neue', Arial, sans-serif;
-      background-color: #112d19;
-      background-image: radial-gradient(#1c4527 20%, #0d2213 80%);
-    }
-    .christmas-font {
-      font-family: 'Mochiy Pop One', sans-serif;
-    }
-    .snow {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none;
-      z-index: 10;
-      background: url('https://www.transparenttextures.com/patterns/snow.png');
-      opacity: 0.35;
-    }
-    .prize-card {
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-      aspect-ratio: 1 / 1;
-    }
-    .prize-card:active {
-      transform: scale(0.95);
-    }
-    .text-stroke {
-      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-    }
-
-    /* 真っ暗から少しずつ霧が晴れていくアニメーション（3.5秒） */
-    .mist-clear-reveal {
-      animation: mistClear 3.5s cubic-bezier(0.3, 0, 0.2, 1) forwards;
-    }
-    @keyframes mistClear {
-      0% { opacity: 0; filter: blur(30px) brightness(0) grayscale(100%); transform: scale(0.88); }
-      15% { opacity: 0.15; filter: blur(26px) brightness(0.15) grayscale(80%); transform: scale(0.90); }
-      40% { opacity: 0.45; filter: blur(18px) brightness(0.4) grayscale(50%); transform: scale(0.94); }
-      70% { opacity: 0.78; filter: blur(9px) brightness(0.75) grayscale(20%); transform: scale(0.98); }
-      95% { opacity: 0.95; filter: blur(3px) brightness(0.95) grayscale(0%); transform: scale(1.02); }
-      100% { opacity: 1; filter: blur(0px) brightness(1) grayscale(0%); transform: scale(1); }
-    }
-
-    .dark-mist-overlay {
-      animation: darkMistFade 3.5s ease-in forwards;
-    }
-    @keyframes darkMistFade {
-      0% { background-color: rgba(0, 0, 0, 0.98); backdrop-filter: blur(20px); }
-      50% { background-color: rgba(15, 25, 20, 0.75); backdrop-filter: blur(10px); }
-      90% { background-color: rgba(255, 255, 255, 0.1); backdrop-filter: blur(2px); }
-      100% { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); opacity: 0; pointer-events: none; }
-    }
-
-    .pikaan-flash {
-      animation: pikaanEffect 1.2s ease-out forwards;
-    }
-    @keyframes pikaanEffect {
-      0% { opacity: 0; background: radial-gradient(circle, #ffffff 10%, #fff6b3 60%, rgba(255,215,0,0) 100%); transform: scale(0.5); }
-      15% { opacity: 1; background: radial-gradient(circle, #ffffff 40%, #ffea75 80%, rgba(255,255,255,0.8) 100%); transform: scale(1.2); }
-      100% { opacity: 0; background: radial-gradient(circle, #ffffff 0%, transparent 100%); transform: scale(1.5); }
-    }
-
-    .golden-glow-box {
-      animation: goldPulse 1.5s ease-out forwards;
-    }
-    @keyframes goldPulse {
-      0% { box-shadow: 0 0 50px 20px rgba(255, 250, 200, 1), inset 0 0 30px rgba(255, 255, 255, 1); }
-      100% { box-shadow: 0 0 15px 2px rgba(212, 175, 55, 0.5); }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>フミヤのビンゴパーティー ＆ 16景品ボード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap');
+body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1c4527 20%, #0d2213 80%); background-color: #112d19; }
+.prize-card { aspect-ratio: 1 / 1; transition: transform 0.15s; }
+.prize-card:active { transform: scale(0.95); }
+.mist-clear-reveal { animation: mistClear 3.2s ease-out forwards; }
+@keyframes mistClear { 0% { opacity: 0; filter: blur(22px) brightness(0.1); transform: scale(0.9); } 100% { opacity: 1; filter: blur(0) brightness(1); transform: scale(1); } }
+.pikaan-flash { animation: pikaan 1s ease-out forwards; }
+@keyframes pikaan { 0% { opacity: 1; background: #fff; } 100% { opacity: 0; background: transparent; } }
+</style>
 </head>
-<body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
-  <div class="snow"></div>
+<body class="min-h-screen text-white pb-16">
 
-  <!-- アプリ内ブラウザ警告バー -->
-  <div id="inAppBrowserBanner" class="hidden bg-amber-400 text-black px-3 py-2.5 text-center border-b-4 border-red-700 relative z-40 shadow-lg">
-    <p class="text-xs font-extrabold leading-snug">⚠️ 画面がうまく動かない場合があります！</p>
-    <p class="text-[11px] font-bold mt-0.5 leading-tight">
-      右上の「︙」や共有ボタンから<span class="bg-red-700 text-white px-1.5 py-0.5 rounded mx-0.5">Chrome / Safari で開く</span>を選んでください
-    </p>
+<div id="inAppBanner" class="hidden bg-amber-400 text-black p-2.5 text-center border-b-4 border-red-700 text-xs font-bold">
+  ⚠️ 右上の「︙」から <span class="bg-red-700 text-white px-1.5 py-0.5 rounded">Chrome / Safari で開く</span> を選んでください
+</div>
+
+<header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl text-center">
+  <div class="max-w-md mx-auto flex flex-col items-center gap-2">
+    <div id="avatarBox" class="relative cursor-pointer">
+      <div id="avatarCircle" class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] flex items-center justify-center shadow-lg">
+        <!-- デフォルト内蔵イラスト -->
+      </div>
+      <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded-full border border-white">主催者</span>
+    </div>
+    <h1 id="secretTitle" class="text-xl sm:text-2xl text-[#f9d77e] drop-shadow select-none cursor-pointer">フミヤのビンゴパーティー</h1>
+    <div class="flex items-center justify-center gap-2">
+      <span class="text-xs text-[#f9d77e]">＆ 16景品ボード</span>
+      <span id="modeBadge" class="bg-[#284a12] text-white text-[10px] px-2 py-0.5 rounded border border-[#f7e492]">👥 参加者</span>
+    </div>
   </div>
+</header>
 
-  <!-- ヘッダー -->
-  <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl relative z-20">
-    <div class="max-w-md mx-auto flex flex-col items-center text-center gap-2">
-      <div class="flex flex-col items-center gap-1.5">
-        <div id="avatarContainer" class="relative cursor-pointer group">
-          <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex flex-col items-center justify-center relative">
-            <img id="avatarImg" src="" class="hidden w-full h-full object-cover">
-            <div id="avatarPlaceholder" class="flex flex-col items-center justify-center text-center p-2 text-white">
-              <span class="text-3xl">🎅</span>
-              <span class="text-[9px] font-bold text-[#f9d77e] christmas-font mt-1">フミヤ</span>
-            </div>
-          </div>
-          <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded-full border border-white shadow">
-            主催者
-          </span>
-        </div>
-        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] hover:bg-[#e6c24a] text-[#5c1313] text-[10px] font-bold px-3 py-1 rounded-full border-2 border-white shadow-lg christmas-font transition-all flex items-center gap-1">
-          📷 イラストを登録する
-        </button>
-      </div>
-
-      <div class="space-y-1">
-        <!-- 5回連続タップで司会者モード切替 -->
-        <h1 id="secretHostTrigger" class="christmas-font text-[21px] sm:text-[24px] font-extrabold text-[#f9d77e] leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] select-none cursor-pointer active:scale-95 transition-transform">
-          フミヤのビンゴパーティー
-        </h1>
-        <div class="flex items-center justify-center gap-2">
-          <span class="christmas-font text-sm text-[#f9d77e] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider">
-            ＆ 16景品ボード
-          </span>
-          <div id="modeBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded border border-white christmas-font">
-            参加者
-          </div>
-        </div>
-      </div>
+<main class="max-w-md mx-auto px-3 mt-3 space-y-3">
+  <div id="hostPanel" class="hidden bg-[#8b1a1a] border-2 border-[#d4af37] rounded-xl p-3 space-y-2 text-center shadow-xl">
+    <div class="flex justify-between text-[11px] text-[#f9d77e]">
+      <span>🎤 司会者操作パネル</span>
+      <span id="hostStatus" class="text-emerald-300">● 配信待機OK</span>
     </div>
-  </header>
-
-  <main class="max-w-md mx-auto px-3 mt-3 relative z-20 space-y-3">
-
-    <!-- 司会者コントロールパネル -->
-    <div id="hostControls" class="hidden bg-[#8b1a1a] border-2 border-[#d4af37] rounded-xl p-3 shadow-2xl text-center space-y-2">
-      <div class="flex items-center justify-between text-[#f9d77e] font-bold text-xs christmas-font px-1">
-        <span>🎤 司会者操作パネル</span>
-        <span id="hostConnStatus" class="text-[10px] text-emerald-300">● 配信待機OK</span>
-      </div>
-      
-      <button id="drawBtn" class="w-full bg-gradient-to-r from-[#d4af37] via-[#f7e492] to-[#c29b28] text-[#5c1313] text-lg font-bold py-3.5 px-4 rounded-xl border-b-4 border-[#9c7b1f] hover:brightness-110 active:border-b-0 active:mt-1 shadow-lg flex items-center justify-center gap-2 transition-all christmas-font">
-        <span>🎲 次の数字を抽選！</span>
-      </button>
-
-      <div class="grid grid-cols-2 gap-1.5">
-        <button id="shuffleBtn" class="bg-[#c2701b] border border-[#f9d77e] text-[#fff6d6] text-[11px] font-bold py-2 rounded-lg hover:bg-[#d98226] transition-all flex items-center justify-center gap-1">
-          🔀 景品シャッフル
-        </button>
-        <button id="resetBtn" class="bg-[#4a1212] border border-[#d4af37] text-[#f7e492] text-[11px] font-bold py-2 rounded-lg hover:bg-[#5c1313] transition-all flex items-center justify-center gap-1">
-          🔄 数字リセット
-        </button>
-        <button id="syncAllBtn" class="bg-[#1b4d89] border border-[#93c5fd] text-white text-[11px] font-bold py-2 rounded-lg hover:bg-[#2563eb] transition-all flex items-center justify-center gap-1">
-          📡 全員へ再同期
-        </button>
-        <button id="soundToggle" class="bg-[#284a12] border border-[#f7e492] text-white text-[11px] font-bold py-2 rounded-lg hover:bg-[#346117] transition-all flex items-center justify-center gap-1">
-          🔊 音: オン
-        </button>
-      </div>
-    </div>
-
-    <!-- 参加者用ステータス＆手動再同期バー -->
-    <div id="guestSyncBar" class="hidden bg-[#1b3f26] border border-[#d4af37] rounded-xl px-3 py-2 flex items-center justify-between shadow-lg">
-      <div class="flex items-center gap-1.5">
-        <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse"></span>
-        <span id="connText" class="text-[11px] text-[#f9d77e] font-bold">サーバー接続中...</span>
-      </div>
-      <button id="guestRefreshBtn" class="bg-[#d4af37] text-[#5c1313] text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white shadow active:scale-95 christmas-font">
-        🔄 最新に更新
-      </button>
-    </div>
-
-    <!-- 抽選番号表示エリア -->
-    <div class="bg-gradient-to-b from-[#1b3f26] to-[#122b1a] border-2 border-[#d4af37] rounded-2xl p-4 shadow-2xl text-center relative overflow-hidden">
-      <h2 class="text-[#f9d77e] text-xs font-bold tracking-widest christmas-font mb-1">
-        🎄 現在の数字 🎄
-      </h2>
-      <div id="currentNum" class="text-7xl sm:text-8xl font-extrabold text-[#f9d77e] tracking-tighter drop-shadow-[0_4px_12px_rgba(212,175,55,0.4)] my-1 christmas-font">
-        --
-      </div>
-
-      <!-- 出た数字の履歴 -->
-      <div class="mt-2 border-t border-[#265434] pt-2">
-        <p class="text-[10px] text-[#a3c9ae] font-bold mb-1 christmas-font">出た数字の履歴</p>
-        <div id="historyContainer" class="flex flex-wrap justify-center gap-1.5 max-h-24 overflow-y-auto px-1 py-1 bg-black/20 rounded-lg border border-[#1d4629]">
-          <span class="text-xs text-gray-400 italic">まだ抽選していません</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 16景品ボード -->
-    <div class="bg-gradient-to-b from-[#8b1a1a] to-[#5c1313] border-2 border-[#d4af37] rounded-2xl p-3 shadow-2xl">
-      <div class="flex items-center justify-between mb-2 border-b border-[#a82d2d] pb-1.5">
-        <h3 class="text-sm font-bold text-[#f9d77e] flex items-center gap-1 christmas-font">
-          ✨ 16景品ボード ✨
-        </h3>
-        <span id="boardModeTip" class="text-[9px] bg-[#d4af37] text-[#5c1313] font-bold px-1.5 py-0.5 rounded christmas-font">
-          タップして写真登録・オープン
-        </span>
-      </div>
-
-      <div id="prizeGrid" class="grid grid-cols-4 gap-1.5"></div>
-    </div>
-
-    <input type="file" id="imageInput" accept="image/*" class="hidden">
-    <input type="file" id="avatarInput" accept="image/*" class="hidden">
-  </main>
-
-  <!-- 特大景品モーダル -->
-  <div id="prizeModal" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-3 hidden">
-    <div id="modalCardBox" class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3.5 shadow-2xl relative overflow-hidden">
-      <button id="closeModalBtn" class="absolute top-2 right-3 text-[#f9d77e] text-2xl font-bold z-30">×</button>
-      
-      <div>
-        <span id="modalNumberBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded-full christmas-font">No.1</span>
-        <h3 id="modalTitle" class="text-base font-bold text-white christmas-font mt-1">景品 No.1</h3>
-      </div>
-      
-      <div id="modalPhotoArea" class="w-full aspect-square bg-black border-2 border-[#d4af37] rounded-xl flex flex-col items-center justify-center overflow-hidden relative shadow-inner">
-        <div id="darkMistLayer" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
-          <span id="mistStatusText" class="text-sm font-bold text-[#f9d77e] christmas-font tracking-wider drop-shadow-md animate-pulse">
-            🌫️ 霧が晴れていく……
-          </span>
-        </div>
-        <div id="pikaanFlashLayer" class="hidden absolute inset-0 z-20 pointer-events-none"></div>
-        <span id="modalNoPhotoText" class="text-xs text-gray-300 z-0">📷 まだ景品写真が登録されていません</span>
-        <img id="modalPreviewImg" src="" class="hidden w-full h-full object-contain z-0">
-      </div>
-
-      <div id="modalHostSection" class="hidden space-y-2 pt-1 border-t border-[#265434]">
-        <input type="text" id="prizeNameInput" placeholder="景品名を入力（例：特賞、お菓子セット）" class="w-full bg-white text-black px-3 py-2 rounded-lg text-xs font-bold text-center">
-        <div class="flex gap-2">
-          <button id="btnSelectPhoto" class="flex-1 bg-[#d4af37] text-[#5c1313] font-bold py-2 rounded-lg text-xs christmas-font hover:brightness-110 flex items-center justify-center gap-1">
-            📷 写真を選択
-          </button>
-          <button id="btnOpenToggle" class="flex-1 bg-[#8b1a1a] text-white font-bold py-2 rounded-lg text-xs christmas-font border border-[#d4af37] hover:bg-[#a82d2d]">
-            ✨ じわじわオープン！
-          </button>
-        </div>
-        <button id="btnSavePrize" class="w-full bg-[#284a12] text-white font-bold py-2.5 rounded-lg text-xs christmas-font border border-[#f7e492]">
-          保存して全員に同期する
-        </button>
-      </div>
-      
-      <p id="modalGuestNotice" class="text-xs text-[#f9d77e] font-bold christmas-font hidden">
-        🎉 おめでとうございます！ 🎉
-      </p>
+    <button id="drawBtn" class="w-full bg-gradient-to-r from-[#d4af37] via-[#f7e492] to-[#c29b28] text-[#5c1313] text-lg py-3.5 rounded-xl border-b-4 border-[#9c7b1f] shadow-lg active:translate-y-0.5">
+      🎲 次の数字を抽選！
+    </button>
+    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+      <button id="shuffleBtn" class="bg-[#c2701b] border border-[#f9d77e] py-2 rounded-lg">🔀 景品シャッフル</button>
+      <button id="resetBtn" class="bg-[#4a1212] border border-[#d4af37] text-[#f7e492] py-2 rounded-lg">🔄 数字リセット</button>
+      <button id="syncBtn" class="bg-[#1b4d89] border border-[#93c5fd] py-2 rounded-lg">📡 全員へ再同期</button>
+      <button id="soundBtn" class="bg-[#284a12] border border-[#f7e492] py-2 rounded-lg">🔊 音: オン</button>
     </div>
   </div>
 
-  <script>
-    // アプリ内ブラウザ判定
-    const ua = navigator.userAgent || '';
-    if (/Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|wv\)/i.test(ua)) {
-      document.getElementById('inAppBrowserBanner').classList.remove('hidden');
+  <div id="guestBar" class="bg-[#1b3f26] border border-[#d4af37] rounded-xl px-3 py-2 flex items-center justify-between shadow">
+    <div class="flex items-center gap-1.5">
+      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse"></span>
+      <span id="connText" class="text-[11px] text-[#f9d77e]">サーバー接続中...</span>
+    </div>
+    <button id="refreshBtn" class="bg-[#d4af37] text-[#5c1313] text-[11px] px-2.5 py-1 rounded-lg border border-white">🔄 最新に更新</button>
+  </div>
+
+  <div class="bg-[#163620] border-2 border-[#d4af37] rounded-2xl p-4 text-center shadow-xl">
+    <div class="text-[#f9d77e] text-xs mb-1">🎄 現在の数字 🎄</div>
+    <div id="currentNum" class="text-7xl sm:text-8xl text-[#f9d77e] my-1">--</div>
+    <div class="mt-2 border-t border-[#265434] pt-2">
+      <div class="text-[10px] text-[#a3c9ae] mb-1">出た数字の履歴</div>
+      <div id="historyBox" class="flex flex-wrap justify-center gap-1.5 max-h-24 overflow-y-auto p-1 bg-black/20 rounded-lg">
+        <span class="text-xs text-gray-400">まだ抽選していません</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-[#731313] border-2 border-[#d4af37] rounded-2xl p-3 shadow-xl">
+    <div class="flex justify-between items-center mb-2 border-b border-[#a82d2d] pb-1.5">
+      <span class="text-sm text-[#f9d77e]">✨ 16景品ボード ✨</span>
+      <span id="boardTip" class="text-[9px] bg-[#d4af37] text-[#5c1313] px-1.5 py-0.5 rounded">出た景品が表示されます</span>
+    </div>
+    <div id="prizeGrid" class="grid grid-cols-4 gap-1.5"></div>
+  </div>
+</main>
+
+<div id="modal" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-3 hidden">
+  <div class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3 relative">
+    <button id="closeModal" class="absolute top-2 right-3 text-[#f9d77e] text-2xl z-30">×</button>
+    <div>
+      <span id="mBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded-full">No.1</span>
+      <h3 id="mTitle" class="text-base text-white mt-1 leading-snug">景品名</h3>
+    </div>
+    <div class="w-full aspect-square bg-[#fffdf5] border-2 border-[#d4af37] rounded-xl flex items-center justify-center overflow-hidden relative p-3">
+      <div id="flashLayer" class="hidden absolute inset-0 z-20 pointer-events-none"></div>
+      <div id="mClosedBox" class="hidden text-center text-[#5c1313]">
+        <div class="text-5xl mb-2">🔒</div>
+        <div class="text-sm">まだ未開封の景品です！</div>
+      </div>
+      <div id="mArtBox" class="w-full h-full flex items-center justify-center"></div>
+    </div>
+    <div id="mHostBox" class="hidden space-y-2 pt-1 border-t border-[#265434]">
+      <input type="text" id="mNameInput" placeholder="景品名を変更できます" class="w-full bg-white text-black px-3 py-2 rounded-lg text-xs text-center">
+      <div class="flex gap-2">
+        <button id="mToggleOpen" class="flex-1 bg-[#8b1a1a] text-white py-2.5 rounded-lg text-xs border border-[#d4af37]">✨ オープン！</button>
+        <button id="mSave" class="flex-1 bg-[#284a12] text-white py-2.5 rounded-lg text-xs border border-[#f7e492]">名前を保存</button>
+      </div>
+    </div>
+    <p id="mGuestMsg" class="hidden text-xs text-[#f9d77e]">🎉 おめでとうございます！ 🎉</p>
+  </div>
+</div>
+
+<script>
+try {
+  if (/Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|wv\)/i.test(navigator.userAgent || '')) {
+    document.getElementById('inAppBanner').classList.remove('hidden');
+  }
+
+  // 主催者イラスト（SVG）
+  const HOST_AVATAR_SVG = `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#8b1a1a"/><circle cx="50" cy="56" r="24" fill="#ffe0bd"/><path d="M26 48 Q50 25 74 48" fill="#2b1d16"/><rect x="33" y="48" width="14" height="10" rx="3" fill="none" stroke="#333" stroke-width="2"/><rect x="53" y="48" width="14" height="10" rx="3" fill="none" stroke="#333" stroke-width="2"/><line x1="47" y1="53" x2="53" y2="53" stroke="#333" stroke-width="2"/><circle cx="40" cy="53" r="2.2" fill="#222"/><circle cx="60" cy="53" r="2.2" fill="#222"/><rect x="36" y="60" width="28" height="14" rx="4" fill="#fff" stroke="#ddd"/><path d="M24 38 L50 10 L76 38 Z" fill="#d92626"/><rect x="22" y="34" width="56" height="8" rx="4" fill="#fff"/><circle cx="78" cy="24" r="6" fill="#fff"/><path d="M22 95 Q50 75 78 95" fill="#d92626"/></svg>`;
+  document.getElementById('avatarCircle').innerHTML = HOST_AVATAR_SVG;
+
+  // 16景品マスターデータ（超軽量SVGイラスト付き）
+  const PRIZE_CATALOG = [
+    { key: 'baum', name: 'フルーツバウムクーヘン', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fde68a"/><circle cx="54" cy="66" r="30" fill="#d97706"/><circle cx="54" cy="66" r="24" fill="#fef3c7"/><circle cx="54" cy="66" r="18" fill="#f59e0b"/><circle cx="54" cy="66" r="10" fill="#fde68a"/><circle cx="82" cy="48" r="12" fill="#3b82f6"/><circle cx="92" cy="64" r="10" fill="#e11d48"/><path d="M74 36 Q84 26 94 34 Q84 42 74 36" fill="#16a34a"/><text x="60" y="108" font-size="11" text-anchor="middle" fill="#78350f" font-weight="bold">KALDI バウム</text></svg>` },
+    { key: 'kouign', name: 'ぬって焼いたらクイニーアマン', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fef08a"/><rect x="28" y="20" width="64" height="46" rx="8" fill="#f59e0b"/><rect x="34" y="26" width="52" height="34" rx="5" fill="#b45309"/><ellipse cx="60" cy="82" rx="34" ry="18" fill="#1e3a8a"/><ellipse cx="60" cy="77" rx="34" ry="15" fill="#fff"/><ellipse cx="60" cy="77" rx="26" ry="10" fill="#d97706"/><text x="60" y="112" font-size="10" text-anchor="middle" fill="#1e3a8a" font-weight="bold">クイニーアマン</text></svg>` },
+    { key: 'napolitan', name: '喫茶店のナポリタンセット', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fee2e2"/><ellipse cx="60" cy="74" rx="44" ry="22" fill="#fff" stroke="#cbd5e1" stroke-width="3"/><path d="M30 70 Q60 40 90 70 Q60 85 30 70" fill="#ea580c"/><ellipse cx="48" cy="62" rx="6" ry="3" fill="#dc2626" transform="rotate(-20 48 62)"/><ellipse cx="70" cy="64" rx="6" ry="3" fill="#dc2626" transform="rotate(25 70 64)"/><circle cx="58" cy="56" r="4" fill="none" stroke="#16a34a" stroke-width="3"/><circle cx="72" cy="72" r="4" fill="none" stroke="#16a34a" stroke-width="3"/><text x="60" y="110" font-size="11" text-anchor="middle" fill="#991b1b" font-weight="bold">喫茶店のナポリタン</text></svg>` },
+    { key: 'paella', name: '魚介のパエリアの素', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#dbeafe"/><circle cx="60" cy="62" r="36" fill="#1e293b"/><circle cx="60" cy="62" r="30" fill="#facc15"/><path d="M16 62 H24 M96 62 H104" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/><path d="M42 52 Q52 42 62 52" stroke="#f97316" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="74" cy="66" rx="8" ry="5" fill="#0f172a"/><circle cx="50" cy="72" r="5" fill="none" stroke="#fff" stroke-width="3"/><polygon points="62,42 74,46 66,54" fill="#fef08a"/><text x="60" y="111" font-size="11" text-anchor="middle" fill="#1e3a8a" font-weight="bold">魚介のパエリア</text></svg>` },
+    { key: 'rosti', name: 'ロスティ（ハッシュドポテト）', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#f3e8ff"/><circle cx="56" cy="64" r="32" fill="#334155"/><line x1="84" y1="80" x2="108" y2="96" stroke="#334155" stroke-width="8" stroke-linecap="round"/><circle cx="56" cy="64" r="25" fill="#f59e0b"/><path d="M42 56 L68 60 M44 68 L70 64 M48 50 L62 74" stroke="#b45309" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="64" r="3" fill="#16a34a"/><text x="60" y="111" font-size="11" text-anchor="middle" fill="#581c87" font-weight="bold">スイス ロスティ</text></svg>` },
+    { key: 'curry', name: 'S&B あじわいカレー5種セット', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ffedd5"/><rect x="18" y="24" width="38" height="44" rx="4" fill="#dc2626"/><rect x="64" y="24" width="38" height="44" rx="4" fill="#78350f"/><rect x="41" y="48" width="38" height="46" rx="4" fill="#15803d" stroke="#fff" stroke-width="2"/><text x="60" y="68" font-size="10" text-anchor="middle" fill="#fef08a" font-weight="bold">S&amp;B</text><text x="60" y="82" font-size="9" text-anchor="middle" fill="#fff" font-weight="bold">カレー5箱</text><text x="60" y="111" font-size="11" text-anchor="middle" fill="#9a3412" font-weight="bold">あじわいカレー</text></svg>` },
+    { key: 'latte', name: '黒豆きなこ＆宇治抹茶ラテ', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#dcfce7"/><path d="M22 46 H56 L52 86 H26 Z" fill="#a8a29e"/><ellipse cx="39" cy="48" rx="15" ry="5" fill="#f5f5f4"/><circle cx="36" cy="48" r="2.5" fill="#1c1917"/><circle cx="43" cy="48" r="2.5" fill="#1c1917"/><path d="M64 46 H98 L94 86 H68 Z" fill="#78350f"/><ellipse cx="81" cy="48" rx="15" ry="5" fill="#65a30d"/><circle cx="78" cy="48" r="2.5" fill="#991b1b"/><circle cx="85" cy="48" r="2.5" fill="#991b1b"/><text x="60" y="109" font-size="10" text-anchor="middle" fill="#14532d" font-weight="bold">きなこ＆抹茶ラテ</text></svg>` },
+    { key: 'calendar', name: '2027年 防災カレンダー', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#e0f2fe"/><rect x="24" y="20" width="72" height="76" rx="6" fill="#fff" stroke="#0284c7" stroke-width="3"/><rect x="24" y="20" width="72" height="20" rx="4" fill="#0284c7"/><text x="60" y="34" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">2027 防災</text><text x="60" y="64" font-size="22" text-anchor="middle" fill="#0369a1" font-weight="bold">CALENDAR</text><path d="M36 78 H84 M36 86 H84" stroke="#cbd5e1" stroke-width="3"/><text x="60" y="112" font-size="11" text-anchor="middle" fill="#0369a1" font-weight="bold">令和9年カレンダー</text></svg>` },
+    { key: 'yuzu', name: 'ゆずからりん', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fecaca"/><rect x="44" y="18" width="32" height="16" rx="4" fill="#dc2626"/><rect x="38" y="34" width="44" height="60" rx="8" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="54" cy="74" r="8" fill="#65a30d"/><path d="M64 78 Q72 70 76 62" stroke="#991b1b" stroke-width="4" stroke-linecap="round"/><text x="60" y="54" font-size="10" text-anchor="middle" fill="#fff" font-weight="bold">ゆずからりん</text><text x="60" y="111" font-size="11" text-anchor="middle" fill="#991b1b" font-weight="bold">ゆずからりん</text></svg>` },
+    { key: 'mochi', name: 'ミフカの杵つき餅（6個入）', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fef3c7"/><rect x="26" y="18" width="68" height="78" rx="10" fill="#fff" stroke="#d97706" stroke-width="2"/><circle cx="44" cy="36" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="76" cy="36" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="44" cy="58" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="76" cy="58" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="44" cy="80" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="76" cy="80" r="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><rect x="52" y="32" width="16" height="50" rx="3" fill="#fef08a" stroke="#b45309"/><text x="60" y="61" font-size="9" text-anchor="middle" fill="#78350f" font-weight="bold">餅</text><text x="60" y="112" font-size="11" text-anchor="middle" fill="#92400e" font-weight="bold">ミフカの杵つき餅</text></svg>` },
+    { key: 'starbucks', name: 'スタバ フード＆ドリンクチケット', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#d1fae5"/><path d="M36 42 H64 L60 88 H40 Z" fill="#fff" stroke="#065f46" stroke-width="2"/><rect x="38" y="54" width="24" height="14" fill="#047857"/><circle cx="50" cy="61" r="4" fill="#fff"/><path d="M33 42 Q50 26 67 42 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><line x1="54" y1="24" x2="50" y2="36" stroke="#059669" stroke-width="4"/><circle cx="84" cy="68" r="15" fill="#d97706"/><circle cx="84" cy="68" r="5" fill="#d1fae5"/><path d="M72 62 Q84 52 96 62" fill="#f472b6"/><text x="60" y="110" font-size="10" text-anchor="middle" fill="#064e3b" font-weight="bold">スタバ チケット</text></svg>` },
+    { key: 'aeoncinema', name: 'イオンシネマ鑑賞券＋セット', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ede9fe"/><rect x="20" y="22" width="80" height="30" rx="5" fill="#7c3aed" stroke="#facc15" stroke-width="2"/><text x="60" y="41" font-size="10" text-anchor="middle" fill="#fff" font-weight="bold">AEON CINEMA 鑑賞券</text><path d="M32 62 H56 L52 94 H36 Z" fill="#ef4444"/><line x1="40" y1="62" x2="41" y2="94" stroke="#fff" stroke-width="3"/><line x1="48" y1="62" x2="47" y2="94" stroke="#fff" stroke-width="3"/><circle cx="38" cy="58" r="5" fill="#fef08a"/><circle cx="45" cy="56" r="6" fill="#fde047"/><circle cx="51" cy="59" r="5" fill="#fef08a"/><path d="M68 64 H90 L87 94 H71 Z" fill="#3b82f6"/><line x1="82" y1="50" x2="79" y2="64" stroke="#ef4444" stroke-width="3"/><text x="60" y="111" font-size="10" text-anchor="middle" fill="#4c1d95" font-weight="bold">映画＋ポップコーンセット</text></svg>` }
+  ];
+
+  // 16個の初期配置（1〜10は各1個、11〜14はスタバ4個、15〜16はイオンシネマ2個）
+  const INITIAL_KEYS = [
+    'baum', 'kouign', 'napolitan', 'paella', 'rosti',
+    'curry', 'latte', 'calendar', 'yuzu', 'mochi',
+    'starbucks', 'starbucks', 'starbucks', 'starbucks',
+    'aeoncinema', 'aeoncinema'
+  ];
+
+  function getCatalogItem(key) {
+    return PRIZE_CATALOG.find(c => c.key === key) || PRIZE_CATALOG[0];
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'host') sessionStorage.setItem('bingo_host', '1');
+  let isHost = sessionStorage.getItem('bingo_host') === '1';
+
+  const TOPIC = 'fumiya-bingo-party-sakoutakafumi-2026';
+  const NTFY_URL = 'https://ntfy.sh/' + TOPIC;
+  let isSoundOn = true;
+  let activeIdx = null;
+
+  let state = {
+    currentNumber: '--',
+    drawnNumbers: [],
+    prizes: INITIAL_KEYS.map((key, i) => ({
+      id: i + 1,
+      key: key,
+      name: getCatalogItem(key).name,
+      isOpen: false,
+      isRevealing: false
+    }))
+  };
+
+  try {
+    const raw = localStorage.getItem('bingo_svg_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.prizes) && parsed.prizes.length === 16) state = parsed;
     }
+  } catch (e) { localStorage.removeItem('bingo_svg_v1'); }
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('mode') === 'host') {
-      sessionStorage.setItem('bingo_is_host', 'true');
+  function saveLocal() {
+    try { localStorage.setItem('bingo_svg_v1', JSON.stringify(state)); } catch (e) {}
+  }
+
+  function applyMode() {
+    const badge = document.getElementById('modeBadge');
+    const hostPanel = document.getElementById('hostPanel');
+    const guestBar = document.getElementById('guestBar');
+    const boardTip = document.getElementById('boardTip');
+    if (isHost) {
+      badge.textContent = '🎤 司会者';
+      badge.className = 'bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded border border-white';
+      hostPanel.classList.remove('hidden');
+      guestBar.classList.add('hidden');
+      boardTip.textContent = 'タップして景品オープン';
+    } else {
+      badge.textContent = '👥 参加者';
+      badge.className = 'bg-[#284a12] text-white text-[10px] px-2 py-0.5 rounded border border-[#f7e492]';
+      hostPanel.classList.add('hidden');
+      guestBar.classList.remove('hidden');
+      boardTip.textContent = '出た景品が表示されます';
     }
-    let isHost = sessionStorage.getItem('bingo_is_host') === 'true';
+    render();
+  }
 
-    const modeBadge = document.getElementById('modeBadge');
-    const hostControls = document.getElementById('hostControls');
-    const hostConnStatus = document.getElementById('hostConnStatus');
-    const guestSyncBar = document.getElementById('guestSyncBar');
-    const connDot = document.getElementById('connDot');
-    const connText = document.getElementById('connText');
-    const guestRefreshBtn = document.getElementById('guestRefreshBtn');
-
-    const currentNumEl = document.getElementById('currentNum');
-    const historyContainer = document.getElementById('historyContainer');
-    const prizeGrid = document.getElementById('prizeGrid');
-    const drawBtn = document.getElementById('drawBtn');
-    const shuffleBtn = document.getElementById('shuffleBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const syncAllBtn = document.getElementById('syncAllBtn');
-    const soundToggle = document.getElementById('soundToggle');
-    const boardModeTip = document.getElementById('boardModeTip');
-
-    const avatarContainer = document.getElementById('avatarContainer');
-    const avatarImg = document.getElementById('avatarImg');
-    const avatarPlaceholder = document.getElementById('avatarPlaceholder');
-    const btnUploadAvatar = document.getElementById('btnUploadAvatar');
-    const avatarInput = document.getElementById('avatarInput');
-
-    const prizeModal = document.getElementById('prizeModal');
-    const modalCardBox = document.getElementById('modalCardBox');
-    const closeModalBtn = document.getElementById('closeModalBtn');
-    const modalNumberBadge = document.getElementById('modalNumberBadge');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalNoPhotoText = document.getElementById('modalNoPhotoText');
-    const modalPreviewImg = document.getElementById('modalPreviewImg');
-    const darkMistLayer = document.getElementById('darkMistLayer');
-    const mistStatusText = document.getElementById('mistStatusText');
-    const pikaanFlashLayer = document.getElementById('pikaanFlashLayer');
-    const modalHostSection = document.getElementById('modalHostSection');
-    const modalGuestNotice = document.getElementById('modalGuestNotice');
-    const btnSelectPhoto = document.getElementById('btnSelectPhoto');
-    const btnOpenToggle = document.getElementById('btnOpenToggle');
-    const prizeNameInput = document.getElementById('prizeNameInput');
-    const btnSavePrize = document.getElementById('btnSavePrize');
-    const imageInput = document.getElementById('imageInput');
-
-    let isSoundOn = true;
-    let activePrizeIndex = null;
-    let revealTimers = [];
-
-    function applyModeUI() {
-      if (isHost) {
-        modeBadge.textContent = "🎤 司会者";
-        modeBadge.className = "bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-1.5 rounded-lg border border-white shadow-inner flex-shrink-0 christmas-font";
-        hostControls.classList.remove('hidden');
-        btnUploadAvatar.classList.remove('hidden');
-        guestSyncBar.classList.add('hidden');
-        boardModeTip.textContent = "タップして写真登録・オープン";
-      } else {
-        modeBadge.textContent = "👥 参加者";
-        modeBadge.className = "bg-[#284a12] text-white text-xs font-bold px-2 py-1.5 rounded-lg border border-[#f7e492] shadow-inner flex-shrink-0 christmas-font";
-        hostControls.classList.add('hidden');
-        btnUploadAvatar.classList.add('hidden');
-        guestSyncBar.classList.remove('hidden');
-        boardModeTip.textContent = "出た景品が写真で表示されます";
-      }
-      renderPrizes();
+  // タイトル5回タップで司会者モード切替
+  let taps = 0, tapTimer = null;
+  document.getElementById('secretTitle').addEventListener('click', () => {
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { taps = 0; }, 2000);
+    if (taps >= 5) {
+      taps = 0;
+      isHost = !isHost;
+      sessionStorage.setItem('bingo_host', isHost ? '1' : '0');
+      applyMode();
+      alert(isHost ? '🎤 司会者モードに切り替えました！' : '👥 参加者モードに切り替えました！');
     }
+  });
 
-    // タイトル5回連続タップで司会者モード切替
-    let tapCount = 0;
-    let tapTimer = null;
-    document.getElementById('secretHostTrigger').addEventListener('click', () => {
-      tapCount++;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => { tapCount = 0; }, 2000);
-      if (tapCount >= 5) {
-        tapCount = 0;
-        isHost = !isHost;
-        sessionStorage.setItem('bingo_is_host', isHost ? 'true' : 'false');
-        applyModeUI();
-        alert(isHost ? '🎤 司会者モードに切り替えました！' : '👥 参加者モードに切り替えました！');
-      }
-    });
-
-    // リアルタイムPub/Subチャンネル（ntfy.sh）
-    const TOPIC = 'fumiya-bingo-party-sakoutakafumi-2026';
-    const NTFY_URL = `https://ntfy.sh/${TOPIC}`;
-
-    let gameState = {
-      currentNumber: '--',
-      drawnNumbers: [],
-      avatar: null,
-      prizes: Array(16).fill(null).map((_, i) => ({
-        id: i + 1,
-        isOpen: false,
-        isRevealing: false,
-        name: `景品 No.${i + 1}`,
-        image: null
-      }))
-    };
-
-    const saved = localStorage.getItem('bingo_state_v2');
-    if (saved) {
-      try { gameState = JSON.parse(saved); } catch(e) {}
-    }
-
-    async function broadcastMessage(payload) {
-      try {
-        await fetch(NTFY_URL, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {
-        console.error('Sync send error:', e);
-      }
-    }
-
-    async function broadcastFullState(revealIndex = null) {
-      if (isHost && hostConnStatus) {
-        hostConnStatus.textContent = "📡 送信中...";
-      }
-      const lightState = {
-        currentNumber: gameState.currentNumber,
-        drawnNumbers: gameState.drawnNumbers,
-        prizes: gameState.prizes.map(p => ({
-          id: p.id,
-          isOpen: p.isOpen,
-          isRevealing: p.isRevealing,
-          name: p.name,
-          hasImage: !!p.image
-        }))
-      };
-      await broadcastMessage({ type: 'STATE', data: lightState, revealIndex });
-
-      if (gameState.avatar) {
-        await broadcastMessage({ type: 'AVATAR', image: gameState.avatar });
-      }
-
-      for (let i = 0; i < gameState.prizes.length; i++) {
-        const p = gameState.prizes[i];
-        if (p.image && (p.isOpen || revealIndex === null)) {
-          await broadcastMessage({ type: 'PRIZE_IMG', index: i, image: p.image });
-        }
-      }
-
-      if (isHost && hostConnStatus) {
-        hostConnStatus.textContent = "● 同期完了！";
-        setTimeout(() => { hostConnStatus.textContent = "● 配信待機OK"; }, 2000);
-      }
-    }
-
-    function startListening() {
-      const eventSource = new EventSource(`${NTFY_URL}/sse`);
-
-      eventSource.onopen = () => {
-        if (!isHost) {
-          connDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
-          connText.textContent = "リアルタイム接続完了";
-          broadcastMessage({ type: 'REQUEST_STATE' });
-        }
-      };
-
-      eventSource.onerror = () => {
-        if (!isHost) {
-          connDot.className = "w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping";
-          connText.textContent = "再接続中...";
-        }
-      };
-
-      eventSource.onmessage = (event) => {
-        try {
-          const envelope = JSON.parse(event.data);
-          if (!envelope.message) return;
-          const msg = JSON.parse(envelope.message);
-
-          if (isHost && msg.type === 'REQUEST_STATE') {
-            broadcastFullState();
-          }
-
-          if (!isHost) {
-            if (msg.type === 'STATE') {
-              const incoming = msg.data;
-              gameState.currentNumber = incoming.currentNumber;
-              gameState.drawnNumbers = incoming.drawnNumbers || [];
-              incoming.prizes.forEach((p, idx) => {
-                const oldImg = gameState.prizes[idx] ? gameState.prizes[idx].image : null;
-                gameState.prizes[idx] = {
-                  id: p.id,
-                  isOpen: p.isOpen,
-                  isRevealing: p.isRevealing,
-                  name: p.name,
-                  image: p.hasImage ? oldImg : null
-                };
-              });
-              localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-              updateUI();
-
-              if (msg.revealIndex !== null && msg.revealIndex !== undefined) {
-                gameState.prizes[msg.revealIndex].isOpen = true;
-                gameState.prizes[msg.revealIndex].isRevealing = true;
-                openPrizeModal(msg.revealIndex);
-              }
-            } else if (msg.type === 'AVATAR') {
-              gameState.avatar = msg.image;
-              localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-              updateUI();
-            } else if (msg.type === 'PRIZE_IMG') {
-              if (gameState.prizes[msg.index]) {
-                gameState.prizes[msg.index].image = msg.image;
-                localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-                updateUI();
-                if (activePrizeIndex === msg.index && !prizeModal.classList.contains('hidden')) {
-                  modalNoPhotoText.classList.add('hidden');
-                  modalPreviewImg.src = msg.image;
-                  modalPreviewImg.classList.remove('hidden');
-                }
-              }
-            }
-          }
-        } catch (e) {}
-      };
-    }
-
-    function compressImage(file, maxDim, callback) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          if (width > height) {
-            if (width > maxDim) { height *= maxDim / width; width = maxDim; }
-          } else {
-            if (height > maxDim) { width *= maxDim / height; height = maxDim; }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          callback(canvas.toDataURL('image/jpeg', 0.6));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    const triggerAvatar = () => { if (isHost) avatarInput.click(); };
-    avatarContainer.addEventListener('click', triggerAvatar);
-    btnUploadAvatar.addEventListener('click', triggerAvatar);
-
-    avatarInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      compressImage(file, 140, (compressedData) => {
-        gameState.avatar = compressedData;
-        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        updateUI();
-        broadcastMessage({ type: 'AVATAR', image: compressedData });
+  // 超軽量データ同期（画像データを含まないため100%即座に届く）
+  async function sendState(revealIdx = null) {
+    const stEl = document.getElementById('hostStatus');
+    if (stEl) stEl.textContent = '📡 送信中...';
+    try {
+      await fetch(NTFY_URL, {
+        method: 'POST',
+        body: JSON.stringify({ type: 'SYNC', state, revealIdx })
       });
-    });
+      if (stEl) {
+        stEl.textContent = '● 同期完了！';
+        setTimeout(() => { stEl.textContent = '● 配信待機OK'; }, 1500);
+      }
+    } catch (e) {
+      if (stEl) stEl.textContent = '⚠️ 送信再試行中';
+    }
+  }
 
-    function playSound(type) {
-      if (!isSoundOn) return;
+  function startSSE() {
+    const es = new EventSource(NTFY_URL + '/sse');
+    es.onopen = () => {
+      if (!isHost) {
+        document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        document.getElementById('connText').textContent = 'リアルタイム接続完了';
+        fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'REQ' }) }).catch(()=>{});
+      }
+    };
+    es.onerror = () => {
+      if (!isHost) {
+        document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping';
+        document.getElementById('connText').textContent = '再接続中...';
+      }
+    };
+    es.onmessage = (ev) => {
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = audioCtx.currentTime;
-        if (type === 'draw') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-          osc.start(); osc.stop(now + 0.3);
-        } else if (type === 'mist_start') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(110, now);
-          osc.frequency.exponentialRampToValueAtTime(520, now + 3.4);
-          gain.gain.setValueAtTime(0.02, now);
-          gain.gain.linearRampToValueAtTime(0.18, now + 3.3);
-          gain.gain.linearRampToValueAtTime(0.001, now + 3.5);
-          osc.start(); osc.stop(now + 3.5);
-        } else if (type === 'pikaan') {
-          [523.25, 659.25, 783.99, 1046.50, 1567.98].forEach((f, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.type = idx === 4 ? 'sine' : 'triangle';
-            osc.frequency.setValueAtTime(f, now + idx * 0.03);
-            gain.gain.setValueAtTime(0.15, now + idx * 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-            osc.start(now + idx * 0.03); osc.stop(now + 1.2);
-          });
+        const env = JSON.parse(ev.data);
+        if (!env.message) return;
+        const msg = JSON.parse(env.message);
+        if (isHost && msg.type === 'REQ') {
+          sendState();
+        }
+        if (!isHost && msg.type === 'SYNC' && msg.state) {
+          state = msg.state;
+          saveLocal();
+          render();
+          if (msg.revealIdx !== null && msg.revealIdx !== undefined) {
+            openModal(msg.revealIdx);
+          }
         }
       } catch (e) {}
-    }
+    };
+  }
 
-    function clearRevealTimers() {
-      revealTimers.forEach(t => clearTimeout(t));
-      revealTimers = [];
-    }
+  function beep(freq, dur) {
+    if (!isSoundOn) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
 
-    function runDramaticReveal(imgEl) {
-      clearRevealTimers();
-      modalCardBox.classList.remove('golden-glow-box');
-      pikaanFlashLayer.classList.add('hidden');
-      pikaanFlashLayer.classList.remove('pikaan-flash');
+  function render() {
+    document.getElementById('currentNum').textContent = state.currentNumber;
+    const hBox = document.getElementById('historyBox');
+    hBox.innerHTML = (!state.drawnNumbers || state.drawnNumbers.length === 0)
+      ? '<span class="text-xs text-gray-400">まだ抽選していません</span>'
+      : state.drawnNumbers.map(n => `<span class="bg-[#d4af37] text-[#5c1313] text-sm w-8 h-8 rounded-full flex items-center justify-center border border-white">${n}</span>`).join('');
 
-      darkMistLayer.classList.remove('hidden', 'dark-mist-overlay');
-      mistStatusText.classList.remove('hidden');
-      void darkMistLayer.offsetWidth;
-      darkMistLayer.classList.add('dark-mist-overlay');
-
-      imgEl.classList.remove('mist-clear-reveal');
-      void imgEl.offsetWidth;
-      imgEl.classList.add('mist-clear-reveal');
-
-      playSound('mist_start');
-
-      revealTimers.push(setTimeout(() => {
-        mistStatusText.textContent = "✨ まもなく……！ ✨";
-      }, 1800));
-
-      revealTimers.push(setTimeout(() => {
-        darkMistLayer.classList.add('hidden');
-        mistStatusText.classList.add('hidden');
-        pikaanFlashLayer.classList.remove('hidden');
-        pikaanFlashLayer.classList.add('pikaan-flash');
-        modalCardBox.classList.add('golden-glow-box');
-        playSound('pikaan');
-
-        revealTimers.push(setTimeout(() => {
-          pikaanFlashLayer.classList.add('hidden');
-          pikaanFlashLayer.classList.remove('pikaan-flash');
-        }, 1200));
-      }, 3450));
-    }
-
-    function renderPrizes() {
-      prizeGrid.innerHTML = '';
-      gameState.prizes.forEach((p, i) => {
-        const card = document.createElement('div');
-        card.className = `prize-card rounded-xl flex flex-col items-center justify-center border-2 text-center cursor-pointer relative shadow-lg overflow-hidden ${
-          p.isOpen 
-            ? 'bg-[#fff6d6] border-[#d4af37] text-[#5c1313]' 
-            : 'bg-gradient-to-b from-[#a82d2d] to-[#731313] border-[#f9d77e] text-white'
-        }`;
-
-        if (p.isOpen) {
-          if (p.image) {
-            const revealClass = p.isRevealing ? 'mist-clear-reveal' : '';
-            card.innerHTML = `
-              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover ${revealClass}">
-              <div class="absolute inset-x-0 bottom-0 bg-black/75 text-white text-[8px] py-0.5 font-bold truncate leading-tight">${p.name}</div>
-              <span class="absolute top-1 left-1 bg-[#d4af37] text-[#5c1313] text-[8px] px-1 rounded font-bold christmas-font">No.${p.id}</span>
-              <span class="absolute top-1 right-1 bg-red-600 text-white text-[8px] px-1 rounded font-bold animate-pulse">OPEN</span>
-            `;
-          } else {
-            card.innerHTML = `
-              <span class="text-xs font-bold text-[#8b1a1a] christmas-font">No.${p.id}</span>
-              <span class="text-2xl my-0.5">🎁</span>
-              <span class="text-[9px] font-bold text-[#b51c1c] truncate px-1">${p.name}</span>
-              <span class="text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold">OPEN!</span>
-            `;
-          }
-        } else {
-          if (isHost && p.image) {
-            card.innerHTML = `
-              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover opacity-35 filter blur-[3px]">
-              <div class="absolute inset-0 bg-red-950/40 flex flex-col items-center justify-center p-1">
-                <span class="text-stroke text-sm font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
-                <span class="text-stroke text-[8px] text-white truncate max-w-full font-bold mt-1">${p.name}</span>
-                <span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1 rounded mt-1 font-bold">未開封</span>
-              </div>
-            `;
-          } else {
-            card.innerHTML = `
-              <span class="text-xs font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
-              <span class="text-xl my-1">🧧</span>
-              <span class="text-[8px] opacity-80 truncate max-w-full px-0.5 christmas-font">${p.name}</span>
-            `;
-          }
-        }
-
-        card.addEventListener('click', () => openPrizeModal(i));
-        prizeGrid.appendChild(card);
-      });
-    }
-
-    function openPrizeModal(index) {
-      activePrizeIndex = index;
-      const p = gameState.prizes[index];
-
-      clearRevealTimers();
-      modalNumberBadge.textContent = `No.${p.id}`;
-      modalTitle.textContent = p.name;
-      prizeNameInput.value = p.name;
-
-      modalPreviewImg.className = "hidden w-full h-full object-contain z-0";
-      darkMistLayer.classList.add('hidden');
-      pikaanFlashLayer.classList.add('hidden');
-      modalCardBox.classList.remove('golden-glow-box');
-
-      if (p.isOpen || isHost) {
-        if (p.image) {
-          modalNoPhotoText.classList.add('hidden');
-          modalPreviewImg.src = p.image;
-          modalPreviewImg.classList.remove('hidden');
-          if (p.isRevealing) runDramaticReveal(modalPreviewImg);
-        } else {
-          modalNoPhotoText.textContent = "📷 写真が登録されていません";
-          modalNoPhotoText.classList.remove('hidden');
-          modalPreviewImg.classList.add('hidden');
-        }
-      } else {
-        modalNoPhotoText.textContent = "🔒 この景品はまだ未開封です！";
-        modalNoPhotoText.classList.remove('hidden');
-        modalPreviewImg.classList.add('hidden');
-      }
-
-      btnOpenToggle.textContent = p.isOpen ? '🔒 閉じる' : '✨ じわじわオープン！';
-
-      if (isHost) {
-        modalHostSection.classList.remove('hidden');
-        modalGuestNotice.classList.add('hidden');
-      } else {
-        modalHostSection.classList.add('hidden');
-        modalGuestNotice.classList.toggle('hidden', !p.isOpen);
-      }
-
-      prizeModal.classList.remove('hidden');
-    }
-
-    closeModalBtn.addEventListener('click', () => {
-      clearRevealTimers();
-      prizeModal.classList.add('hidden');
-    });
-
-    btnSelectPhoto.addEventListener('click', () => imageInput.click());
-
-    imageInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      compressImage(file, 220, (compressedData) => {
-        modalNoPhotoText.classList.add('hidden');
-        modalPreviewImg.src = compressedData;
-        modalPreviewImg.classList.remove('hidden', 'mist-clear-reveal');
-        darkMistLayer.classList.add('hidden');
-      });
-    });
-
-    btnOpenToggle.addEventListener('click', () => {
-      const p = gameState.prizes[activePrizeIndex];
-      p.name = prizeNameInput.value || `景品 No.${p.id}`;
-      if (modalPreviewImg.src && modalPreviewImg.src.startsWith('data:image')) {
-        p.image = modalPreviewImg.src;
-      }
-
-      p.isOpen = !p.isOpen;
-
+    const grid = document.getElementById('prizeGrid');
+    grid.innerHTML = '';
+    state.prizes.forEach((p, i) => {
+      const cat = getCatalogItem(p.key);
+      const d = document.createElement('div');
+      d.className = `prize-card rounded-xl flex flex-col items-center justify-center border-2 text-center cursor-pointer relative overflow-hidden ${
+        p.isOpen ? 'bg-[#fffdf5] border-[#d4af37] text-[#5c1313]' : 'bg-[#8b1a1a] border-[#f9d77e] text-white'
+      }`;
       if (p.isOpen) {
-        p.isRevealing = true;
-        btnOpenToggle.textContent = '🔒 閉じる';
-        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        broadcastFullState(activePrizeIndex);
-        openPrizeModal(activePrizeIndex);
-        
+        d.innerHTML = `
+          <div class="w-full h-full p-1 pb-3.5 ${p.isRevealing ? 'mist-clear-reveal' : ''}">${cat.svg}</div>
+          <div class="absolute inset-x-0 bottom-0 bg-black/80 text-white text-[8px] py-0.5 truncate px-0.5">${p.name}</div>
+          <span class="absolute top-1 left-1 bg-[#d4af37] text-[#5c1313] text-[8px] px-1 rounded">No.${p.id}</span>
+        `;
+      } else {
+        d.innerHTML = isHost
+          ? `<div class="w-full h-full opacity-35 p-1">${cat.svg}</div><div class="absolute inset-0 flex flex-col items-center justify-center bg-black/30 p-0.5"><span class="text-xs text-[#f9d77e]">No.${p.id}</span><span class="text-[7px] text-white truncate max-w-full">${p.name}</span><span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1 rounded mt-0.5">未開封</span></div>`
+          : `<span class="text-xs text-[#f9d77e]">No.${p.id}</span><span class="text-2xl my-1">🎁</span><span class="text-[8px] text-[#f9d77e]">景品 ${p.id}</span>`;
+      }
+      d.onclick = () => openModal(i);
+      grid.appendChild(d);
+    });
+  }
+
+  function openModal(idx) {
+    activeIdx = idx;
+    const p = state.prizes[idx];
+    const cat = getCatalogItem(p.key);
+    document.getElementById('mBadge').textContent = 'No.' + p.id;
+    document.getElementById('mTitle').textContent = (p.isOpen || isHost) ? p.name : `景品 No.${p.id}`;
+    document.getElementById('mNameInput').value = p.name;
+
+    const closedBox = document.getElementById('mClosedBox');
+    const artBox = document.getElementById('mArtBox');
+    artBox.className = 'w-full h-full flex items-center justify-center';
+
+    if (p.isOpen || isHost) {
+      closedBox.classList.add('hidden');
+      artBox.classList.remove('hidden');
+      artBox.innerHTML = cat.svg;
+      if (p.isRevealing) {
+        artBox.classList.add('mist-clear-reveal');
         setTimeout(() => {
-          p.isRevealing = false;
-          localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        }, 4800);
-      } else {
-        p.isRevealing = false;
-        btnOpenToggle.textContent = '✨ じわじわオープン！';
-        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        broadcastFullState();
-        renderPrizes();
+          const fl = document.getElementById('flashLayer');
+          fl.classList.remove('hidden'); fl.classList.add('pikaan-flash');
+          beep(880, 0.8);
+          setTimeout(() => { fl.classList.add('hidden'); fl.classList.remove('pikaan-flash'); }, 1000);
+        }, 3100);
       }
-    });
-
-    btnSavePrize.addEventListener('click', () => {
-      if (activePrizeIndex === null) return;
-      const p = gameState.prizes[activePrizeIndex];
-      p.name = prizeNameInput.value || `景品 No.${p.id}`;
-      if (modalPreviewImg.src && modalPreviewImg.src.startsWith('data:image')) {
-        p.image = modalPreviewImg.src;
-      }
-      localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-      if (p.image) {
-        broadcastMessage({ type: 'PRIZE_IMG', index: activePrizeIndex, image: p.image });
-      }
-      broadcastFullState();
-      prizeModal.classList.add('hidden');
-      renderPrizes();
-    });
-
-    function updateUI() {
-      currentNumEl.textContent = gameState.currentNumber;
-
-      if (gameState.avatar) {
-        avatarImg.src = gameState.avatar;
-        avatarImg.classList.remove('hidden');
-        avatarPlaceholder.classList.add('hidden');
-      } else {
-        avatarImg.classList.add('hidden');
-        avatarPlaceholder.classList.remove('hidden');
-      }
-
-      if (!gameState.drawnNumbers || gameState.drawnNumbers.length === 0) {
-        historyContainer.innerHTML = '<span class="text-xs text-gray-400 italic">まだ抽選していません</span>';
-      } else {
-        historyContainer.innerHTML = gameState.drawnNumbers.map(n => `
-          <span class="bg-[#d4af37] text-[#5c1313] text-sm font-bold w-8 h-8 rounded-full flex items-center justify-center border border-white shadow-md christmas-font flex-shrink-0">
-            ${n}
-          </span>
-        `).join('');
-      }
-
-      renderPrizes();
+    } else {
+      closedBox.classList.remove('hidden');
+      artBox.classList.add('hidden');
     }
 
-    drawBtn.addEventListener('click', () => {
-      if (!isHost) return;
-      if (!gameState.drawnNumbers) gameState.drawnNumbers = [];
-      if (gameState.drawnNumbers.length >= 75) {
-        alert('すべての数字(1〜75)が出尽くしました！');
-        return;
+    document.getElementById('mToggleOpen').textContent = p.isOpen ? '🔒 閉じる' : '✨ オープン！';
+    document.getElementById('mHostBox').classList.toggle('hidden', !isHost);
+    document.getElementById('mGuestMsg').classList.toggle('hidden', isHost || !p.isOpen);
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  document.getElementById('closeModal').onclick = () => document.getElementById('modal').classList.add('hidden');
+
+  document.getElementById('mToggleOpen').onclick = () => {
+    const p = state.prizes[activeIdx];
+    p.name = document.getElementById('mNameInput').value || p.name;
+    p.isOpen = !p.isOpen;
+    p.isRevealing = p.isOpen;
+    saveLocal();
+    render();
+    sendState(p.isOpen ? activeIdx : null);
+    openModal(activeIdx);
+    if (p.isOpen) {
+      setTimeout(() => {
+        p.isRevealing = false;
+        saveLocal();
+        render();
+      }, 4200);
+    }
+  };
+
+  document.getElementById('mSave').onclick = () => {
+    const p = state.prizes[activeIdx];
+    p.name = document.getElementById('mNameInput').value || p.name;
+    saveLocal();
+    render();
+    sendState();
+    document.getElementById('modal').classList.add('hidden');
+  };
+
+  document.getElementById('drawBtn').onclick = () => {
+    if (!isHost || state.drawnNumbers.length >= 75) return;
+    let n; do { n = Math.floor(Math.random() * 75) + 1; } while (state.drawnNumbers.includes(n));
+    let c = 0;
+    const btn = document.getElementById('drawBtn'); btn.disabled = true;
+    const iv = setInterval(() => {
+      document.getElementById('currentNum').textContent = Math.floor(Math.random() * 75) + 1;
+      if (++c > 10) {
+        clearInterval(iv);
+        state.currentNumber = n;
+        state.drawnNumbers.unshift(n);
+        saveLocal(); render(); sendState(); beep(660, 0.3);
+        btn.disabled = false;
       }
-      let nextNum;
-      do {
-        nextNum = Math.floor(Math.random() * 75) + 1;
-      } while (gameState.drawnNumbers.includes(nextNum));
+    }, 60);
+  };
 
-      let count = 0;
-      drawBtn.disabled = true;
-      const interval = setInterval(() => {
-        currentNumEl.textContent = Math.floor(Math.random() * 75) + 1;
-        count++;
-        if (count > 12) {
-          clearInterval(interval);
-          gameState.currentNumber = nextNum;
-          gameState.drawnNumbers.unshift(nextNum);
-          localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-          updateUI();
-          broadcastFullState();
-          playSound('draw');
-          drawBtn.disabled = false;
-        }
-      }, 70);
-    });
+  document.getElementById('shuffleBtn').onclick = () => {
+    if (!isHost || !confirm('景品の配置（1〜16番）をシャッフルしますか？')) return;
+    for (let i = 15; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
+    }
+    state.prizes.forEach((p, idx) => p.id = idx + 1);
+    saveLocal(); render(); sendState();
+    alert('景品をシャッフルしました！🔀');
+  };
 
-    shuffleBtn.addEventListener('click', () => {
-      if (!isHost) return;
-      if (confirm('景品の位置（1〜16番）をシャッフルしますか？')) {
-        for (let i = gameState.prizes.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [gameState.prizes[i], gameState.prizes[j]] = [gameState.prizes[j], gameState.prizes[i]];
-        }
-        gameState.prizes.forEach((p, idx) => { p.id = idx + 1; });
-        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        updateUI();
-        broadcastFullState();
-        alert('景品をシャッフルしました！🔀');
-      }
-    });
+  document.getElementById('resetBtn').onclick = () => {
+    if (!isHost || !confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？')) return;
+    state.currentNumber = '--'; state.drawnNumbers = [];
+    saveLocal(); render(); sendState();
+  };
 
-    resetBtn.addEventListener('click', () => {
-      if (!isHost) return;
-      if (confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？\n※登録した景品写真やイラストは消えません。')) {
-        gameState.currentNumber = '--';
-        gameState.drawnNumbers = [];
-        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
-        updateUI();
-        broadcastFullState();
-      }
-    });
+  document.getElementById('syncBtn').onclick = () => sendState();
+  document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
+  document.getElementById('refreshBtn').onclick = (e) => {
+    e.target.textContent = '⏳ 受信中...';
+    fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'REQ' }) }).catch(()=>{});
+    setTimeout(() => { e.target.textContent = '🔄 最新に更新'; }, 1200);
+  };
 
-    syncAllBtn.addEventListener('click', () => {
-      if (!isHost) return;
-      broadcastFullState();
-      syncAllBtn.textContent = '✅ 送信完了！';
-      setTimeout(() => { syncAllBtn.textContent = '📡 全員へ再同期'; }, 2000);
-    });
-
-    soundToggle.addEventListener('click', () => {
-      isSoundOn = !isSoundOn;
-      soundToggle.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ';
-    });
-
-    guestRefreshBtn.addEventListener('click', () => {
-      guestRefreshBtn.textContent = '⏳ 受信中...';
-      broadcastMessage({ type: 'REQUEST_STATE' });
-      setTimeout(() => { guestRefreshBtn.textContent = '🔄 最新に更新'; }, 1200);
-    });
-
-    applyModeUI();
-    startListening();
-    updateUI();
-  </script>
+  applyMode();
+  startSSE();
+} catch (err) {
+  alert('エラー: ' + err.message);
+}
+</script>
 </body>
 </html>
