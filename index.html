@@ -54,4 +54,809 @@
     @keyframes darkMistFade {
       0% { background-color: rgba(0, 0, 0, 0.98); backdrop-filter: blur(20px); }
       50% { background-color: rgba(15, 25, 20, 0.75); backdrop-filter: blur(10px); }
-      90% { background-
+      90% { background-color: rgba(255, 255, 255, 0.1); backdrop-filter: blur(2px); }
+      100% { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); opacity: 0; pointer-events: none; }
+    }
+
+    .pikaan-flash {
+      animation: pikaanEffect 1.2s ease-out forwards;
+    }
+    @keyframes pikaanEffect {
+      0% { opacity: 0; background: radial-gradient(circle, #ffffff 10%, #fff6b3 60%, rgba(255,215,0,0) 100%); transform: scale(0.5); }
+      15% { opacity: 1; background: radial-gradient(circle, #ffffff 40%, #ffea75 80%, rgba(255,255,255,0.8) 100%); transform: scale(1.2); }
+      100% { opacity: 0; background: radial-gradient(circle, #ffffff 0%, transparent 100%); transform: scale(1.5); }
+    }
+
+    .golden-glow-box {
+      animation: goldPulse 1.5s ease-out forwards;
+    }
+    @keyframes goldPulse {
+      0% { box-shadow: 0 0 50px 20px rgba(255, 250, 200, 1), inset 0 0 30px rgba(255, 255, 255, 1); }
+      100% { box-shadow: 0 0 15px 2px rgba(212, 175, 55, 0.5); }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
+  <div class="snow"></div>
+
+  <!-- アプリ内ブラウザ警告バー -->
+  <div id="inAppBrowserBanner" class="hidden bg-amber-400 text-black px-3 py-2.5 text-center border-b-4 border-red-700 relative z-40 shadow-lg">
+    <p class="text-xs font-extrabold leading-snug">⚠️ 画面がうまく動かない場合があります！</p>
+    <p class="text-[11px] font-bold mt-0.5 leading-tight">
+      右上の「︙」や共有ボタンから<span class="bg-red-700 text-white px-1.5 py-0.5 rounded mx-0.5">Chrome / Safari で開く</span>を選んでください
+    </p>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl relative z-20">
+    <div class="max-w-md mx-auto flex flex-col items-center text-center gap-2">
+      <div class="flex flex-col items-center gap-1.5">
+        <div id="avatarContainer" class="relative cursor-pointer group">
+          <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex flex-col items-center justify-center relative">
+            <img id="avatarImg" src="" class="hidden w-full h-full object-cover">
+            <div id="avatarPlaceholder" class="flex flex-col items-center justify-center text-center p-2 text-white">
+              <span class="text-3xl">🎅</span>
+              <span class="text-[9px] font-bold text-[#f9d77e] christmas-font mt-1">フミヤ</span>
+            </div>
+          </div>
+          <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded-full border border-white shadow">
+            主催者
+          </span>
+        </div>
+        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] hover:bg-[#e6c24a] text-[#5c1313] text-[10px] font-bold px-3 py-1 rounded-full border-2 border-white shadow-lg christmas-font transition-all flex items-center gap-1">
+          📷 イラストを登録する
+        </button>
+      </div>
+
+      <div class="space-y-1">
+        <!-- 5回連続タップで司会者モード切替 -->
+        <h1 id="secretHostTrigger" class="christmas-font text-[21px] sm:text-[24px] font-extrabold text-[#f9d77e] leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] select-none cursor-pointer active:scale-95 transition-transform">
+          フミヤのビンゴパーティー
+        </h1>
+        <div class="flex items-center justify-center gap-2">
+          <span class="christmas-font text-sm text-[#f9d77e] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider">
+            ＆ 16景品ボード
+          </span>
+          <div id="modeBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded border border-white christmas-font">
+            参加者
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-3 mt-3 relative z-20 space-y-3">
+
+    <!-- 司会者コントロールパネル -->
+    <div id="hostControls" class="hidden bg-[#8b1a1a] border-2 border-[#d4af37] rounded-xl p-3 shadow-2xl text-center space-y-2">
+      <div class="flex items-center justify-between text-[#f9d77e] font-bold text-xs christmas-font px-1">
+        <span>🎤 司会者操作パネル</span>
+        <span id="hostConnStatus" class="text-[10px] text-emerald-300">● 配信待機OK</span>
+      </div>
+      
+      <button id="drawBtn" class="w-full bg-gradient-to-r from-[#d4af37] via-[#f7e492] to-[#c29b28] text-[#5c1313] text-lg font-bold py-3.5 px-4 rounded-xl border-b-4 border-[#9c7b1f] hover:brightness-110 active:border-b-0 active:mt-1 shadow-lg flex items-center justify-center gap-2 transition-all christmas-font">
+        <span>🎲 次の数字を抽選！</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="shuffleBtn" class="bg-[#c2701b] border border-[#f9d77e] text-[#fff6d6] text-[11px] font-bold py-2 rounded-lg hover:bg-[#d98226] transition-all flex items-center justify-center gap-1">
+          🔀 景品シャッフル
+        </button>
+        <button id="resetBtn" class="bg-[#4a1212] border border-[#d4af37] text-[#f7e492] text-[11px] font-bold py-2 rounded-lg hover:bg-[#5c1313] transition-all flex items-center justify-center gap-1">
+          🔄 数字リセット
+        </button>
+        <button id="syncAllBtn" class="bg-[#1b4d89] border border-[#93c5fd] text-white text-[11px] font-bold py-2 rounded-lg hover:bg-[#2563eb] transition-all flex items-center justify-center gap-1">
+          📡 全員へ再同期
+        </button>
+        <button id="soundToggle" class="bg-[#284a12] border border-[#f7e492] text-white text-[11px] font-bold py-2 rounded-lg hover:bg-[#346117] transition-all flex items-center justify-center gap-1">
+          🔊 音: オン
+        </button>
+      </div>
+    </div>
+
+    <!-- 参加者用ステータス＆手動再同期バー -->
+    <div id="guestSyncBar" class="hidden bg-[#1b3f26] border border-[#d4af37] rounded-xl px-3 py-2 flex items-center justify-between shadow-lg">
+      <div class="flex items-center gap-1.5">
+        <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse"></span>
+        <span id="connText" class="text-[11px] text-[#f9d77e] font-bold">サーバー接続中...</span>
+      </div>
+      <button id="guestRefreshBtn" class="bg-[#d4af37] text-[#5c1313] text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white shadow active:scale-95 christmas-font">
+        🔄 最新に更新
+      </button>
+    </div>
+
+    <!-- 抽選番号表示エリア -->
+    <div class="bg-gradient-to-b from-[#1b3f26] to-[#122b1a] border-2 border-[#d4af37] rounded-2xl p-4 shadow-2xl text-center relative overflow-hidden">
+      <h2 class="text-[#f9d77e] text-xs font-bold tracking-widest christmas-font mb-1">
+        🎄 現在の数字 🎄
+      </h2>
+      <div id="currentNum" class="text-7xl sm:text-8xl font-extrabold text-[#f9d77e] tracking-tighter drop-shadow-[0_4px_12px_rgba(212,175,55,0.4)] my-1 christmas-font">
+        --
+      </div>
+
+      <!-- 出た数字の履歴 -->
+      <div class="mt-2 border-t border-[#265434] pt-2">
+        <p class="text-[10px] text-[#a3c9ae] font-bold mb-1 christmas-font">出た数字の履歴</p>
+        <div id="historyContainer" class="flex flex-wrap justify-center gap-1.5 max-h-24 overflow-y-auto px-1 py-1 bg-black/20 rounded-lg border border-[#1d4629]">
+          <span class="text-xs text-gray-400 italic">まだ抽選していません</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 16景品ボード -->
+    <div class="bg-gradient-to-b from-[#8b1a1a] to-[#5c1313] border-2 border-[#d4af37] rounded-2xl p-3 shadow-2xl">
+      <div class="flex items-center justify-between mb-2 border-b border-[#a82d2d] pb-1.5">
+        <h3 class="text-sm font-bold text-[#f9d77e] flex items-center gap-1 christmas-font">
+          ✨ 16景品ボード ✨
+        </h3>
+        <span id="boardModeTip" class="text-[9px] bg-[#d4af37] text-[#5c1313] font-bold px-1.5 py-0.5 rounded christmas-font">
+          タップして写真登録・オープン
+        </span>
+      </div>
+
+      <div id="prizeGrid" class="grid grid-cols-4 gap-1.5"></div>
+    </div>
+
+    <input type="file" id="imageInput" accept="image/*" class="hidden">
+    <input type="file" id="avatarInput" accept="image/*" class="hidden">
+  </main>
+
+  <!-- 特大景品モーダル -->
+  <div id="prizeModal" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-3 hidden">
+    <div id="modalCardBox" class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3.5 shadow-2xl relative overflow-hidden">
+      <button id="closeModalBtn" class="absolute top-2 right-3 text-[#f9d77e] text-2xl font-bold z-30">×</button>
+      
+      <div>
+        <span id="modalNumberBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded-full christmas-font">No.1</span>
+        <h3 id="modalTitle" class="text-base font-bold text-white christmas-font mt-1">景品 No.1</h3>
+      </div>
+      
+      <div id="modalPhotoArea" class="w-full aspect-square bg-black border-2 border-[#d4af37] rounded-xl flex flex-col items-center justify-center overflow-hidden relative shadow-inner">
+        <div id="darkMistLayer" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
+          <span id="mistStatusText" class="text-sm font-bold text-[#f9d77e] christmas-font tracking-wider drop-shadow-md animate-pulse">
+            🌫️ 霧が晴れていく……
+          </span>
+        </div>
+        <div id="pikaanFlashLayer" class="hidden absolute inset-0 z-20 pointer-events-none"></div>
+        <span id="modalNoPhotoText" class="text-xs text-gray-300 z-0">📷 まだ景品写真が登録されていません</span>
+        <img id="modalPreviewImg" src="" class="hidden w-full h-full object-contain z-0">
+      </div>
+
+      <div id="modalHostSection" class="hidden space-y-2 pt-1 border-t border-[#265434]">
+        <input type="text" id="prizeNameInput" placeholder="景品名を入力（例：特賞、お菓子セット）" class="w-full bg-white text-black px-3 py-2 rounded-lg text-xs font-bold text-center">
+        <div class="flex gap-2">
+          <button id="btnSelectPhoto" class="flex-1 bg-[#d4af37] text-[#5c1313] font-bold py-2 rounded-lg text-xs christmas-font hover:brightness-110 flex items-center justify-center gap-1">
+            📷 写真を選択
+          </button>
+          <button id="btnOpenToggle" class="flex-1 bg-[#8b1a1a] text-white font-bold py-2 rounded-lg text-xs christmas-font border border-[#d4af37] hover:bg-[#a82d2d]">
+            ✨ じわじわオープン！
+          </button>
+        </div>
+        <button id="btnSavePrize" class="w-full bg-[#284a12] text-white font-bold py-2.5 rounded-lg text-xs christmas-font border border-[#f7e492]">
+          保存して全員に同期する
+        </button>
+      </div>
+      
+      <p id="modalGuestNotice" class="text-xs text-[#f9d77e] font-bold christmas-font hidden">
+        🎉 おめでとうございます！ 🎉
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // アプリ内ブラウザ判定
+    const ua = navigator.userAgent || '';
+    if (/Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|wv\)/i.test(ua)) {
+      document.getElementById('inAppBrowserBanner').classList.remove('hidden');
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'host') {
+      sessionStorage.setItem('bingo_is_host', 'true');
+    }
+    let isHost = sessionStorage.getItem('bingo_is_host') === 'true';
+
+    const modeBadge = document.getElementById('modeBadge');
+    const hostControls = document.getElementById('hostControls');
+    const hostConnStatus = document.getElementById('hostConnStatus');
+    const guestSyncBar = document.getElementById('guestSyncBar');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+    const guestRefreshBtn = document.getElementById('guestRefreshBtn');
+
+    const currentNumEl = document.getElementById('currentNum');
+    const historyContainer = document.getElementById('historyContainer');
+    const prizeGrid = document.getElementById('prizeGrid');
+    const drawBtn = document.getElementById('drawBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const syncAllBtn = document.getElementById('syncAllBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const boardModeTip = document.getElementById('boardModeTip');
+
+    const avatarContainer = document.getElementById('avatarContainer');
+    const avatarImg = document.getElementById('avatarImg');
+    const avatarPlaceholder = document.getElementById('avatarPlaceholder');
+    const btnUploadAvatar = document.getElementById('btnUploadAvatar');
+    const avatarInput = document.getElementById('avatarInput');
+
+    const prizeModal = document.getElementById('prizeModal');
+    const modalCardBox = document.getElementById('modalCardBox');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalNumberBadge = document.getElementById('modalNumberBadge');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalNoPhotoText = document.getElementById('modalNoPhotoText');
+    const modalPreviewImg = document.getElementById('modalPreviewImg');
+    const darkMistLayer = document.getElementById('darkMistLayer');
+    const mistStatusText = document.getElementById('mistStatusText');
+    const pikaanFlashLayer = document.getElementById('pikaanFlashLayer');
+    const modalHostSection = document.getElementById('modalHostSection');
+    const modalGuestNotice = document.getElementById('modalGuestNotice');
+    const btnSelectPhoto = document.getElementById('btnSelectPhoto');
+    const btnOpenToggle = document.getElementById('btnOpenToggle');
+    const prizeNameInput = document.getElementById('prizeNameInput');
+    const btnSavePrize = document.getElementById('btnSavePrize');
+    const imageInput = document.getElementById('imageInput');
+
+    let isSoundOn = true;
+    let activePrizeIndex = null;
+    let revealTimers = [];
+
+    function applyModeUI() {
+      if (isHost) {
+        modeBadge.textContent = "🎤 司会者";
+        modeBadge.className = "bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-1.5 rounded-lg border border-white shadow-inner flex-shrink-0 christmas-font";
+        hostControls.classList.remove('hidden');
+        btnUploadAvatar.classList.remove('hidden');
+        guestSyncBar.classList.add('hidden');
+        boardModeTip.textContent = "タップして写真登録・オープン";
+      } else {
+        modeBadge.textContent = "👥 参加者";
+        modeBadge.className = "bg-[#284a12] text-white text-xs font-bold px-2 py-1.5 rounded-lg border border-[#f7e492] shadow-inner flex-shrink-0 christmas-font";
+        hostControls.classList.add('hidden');
+        btnUploadAvatar.classList.add('hidden');
+        guestSyncBar.classList.remove('hidden');
+        boardModeTip.textContent = "出た景品が写真で表示されます";
+      }
+      renderPrizes();
+    }
+
+    // タイトル5回連続タップで司会者モード切替
+    let tapCount = 0;
+    let tapTimer = null;
+    document.getElementById('secretHostTrigger').addEventListener('click', () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 2000);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        isHost = !isHost;
+        sessionStorage.setItem('bingo_is_host', isHost ? 'true' : 'false');
+        applyModeUI();
+        alert(isHost ? '🎤 司会者モードに切り替えました！' : '👥 参加者モードに切り替えました！');
+      }
+    });
+
+    // リアルタイムPub/Subチャンネル（ntfy.sh）
+    const TOPIC = 'fumiya-bingo-party-sakoutakafumi-2026';
+    const NTFY_URL = `https://ntfy.sh/${TOPIC}`;
+
+    let gameState = {
+      currentNumber: '--',
+      drawnNumbers: [],
+      avatar: null,
+      prizes: Array(16).fill(null).map((_, i) => ({
+        id: i + 1,
+        isOpen: false,
+        isRevealing: false,
+        name: `景品 No.${i + 1}`,
+        image: null
+      }))
+    };
+
+    const saved = localStorage.getItem('bingo_state_v2');
+    if (saved) {
+      try { gameState = JSON.parse(saved); } catch(e) {}
+    }
+
+    async function broadcastMessage(payload) {
+      try {
+        await fetch(NTFY_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('Sync send error:', e);
+      }
+    }
+
+    async function broadcastFullState(revealIndex = null) {
+      if (isHost && hostConnStatus) {
+        hostConnStatus.textContent = "📡 送信中...";
+      }
+      const lightState = {
+        currentNumber: gameState.currentNumber,
+        drawnNumbers: gameState.drawnNumbers,
+        prizes: gameState.prizes.map(p => ({
+          id: p.id,
+          isOpen: p.isOpen,
+          isRevealing: p.isRevealing,
+          name: p.name,
+          hasImage: !!p.image
+        }))
+      };
+      await broadcastMessage({ type: 'STATE', data: lightState, revealIndex });
+
+      if (gameState.avatar) {
+        await broadcastMessage({ type: 'AVATAR', image: gameState.avatar });
+      }
+
+      for (let i = 0; i < gameState.prizes.length; i++) {
+        const p = gameState.prizes[i];
+        if (p.image && (p.isOpen || revealIndex === null)) {
+          await broadcastMessage({ type: 'PRIZE_IMG', index: i, image: p.image });
+        }
+      }
+
+      if (isHost && hostConnStatus) {
+        hostConnStatus.textContent = "● 同期完了！";
+        setTimeout(() => { hostConnStatus.textContent = "● 配信待機OK"; }, 2000);
+      }
+    }
+
+    function startListening() {
+      const eventSource = new EventSource(`${NTFY_URL}/sse`);
+
+      eventSource.onopen = () => {
+        if (!isHost) {
+          connDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          connText.textContent = "リアルタイム接続完了";
+          broadcastMessage({ type: 'REQUEST_STATE' });
+        }
+      };
+
+      eventSource.onerror = () => {
+        if (!isHost) {
+          connDot.className = "w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping";
+          connText.textContent = "再接続中...";
+        }
+      };
+
+      eventSource.onmessage = (event) => {
+        try {
+          const envelope = JSON.parse(event.data);
+          if (!envelope.message) return;
+          const msg = JSON.parse(envelope.message);
+
+          if (isHost && msg.type === 'REQUEST_STATE') {
+            broadcastFullState();
+          }
+
+          if (!isHost) {
+            if (msg.type === 'STATE') {
+              const incoming = msg.data;
+              gameState.currentNumber = incoming.currentNumber;
+              gameState.drawnNumbers = incoming.drawnNumbers || [];
+              incoming.prizes.forEach((p, idx) => {
+                const oldImg = gameState.prizes[idx] ? gameState.prizes[idx].image : null;
+                gameState.prizes[idx] = {
+                  id: p.id,
+                  isOpen: p.isOpen,
+                  isRevealing: p.isRevealing,
+                  name: p.name,
+                  image: p.hasImage ? oldImg : null
+                };
+              });
+              localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+              updateUI();
+
+              if (msg.revealIndex !== null && msg.revealIndex !== undefined) {
+                gameState.prizes[msg.revealIndex].isOpen = true;
+                gameState.prizes[msg.revealIndex].isRevealing = true;
+                openPrizeModal(msg.revealIndex);
+              }
+            } else if (msg.type === 'AVATAR') {
+              gameState.avatar = msg.image;
+              localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+              updateUI();
+            } else if (msg.type === 'PRIZE_IMG') {
+              if (gameState.prizes[msg.index]) {
+                gameState.prizes[msg.index].image = msg.image;
+                localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+                updateUI();
+                if (activePrizeIndex === msg.index && !prizeModal.classList.contains('hidden')) {
+                  modalNoPhotoText.classList.add('hidden');
+                  modalPreviewImg.src = msg.image;
+                  modalPreviewImg.classList.remove('hidden');
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      };
+    }
+
+    function compressImage(file, maxDim, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          if (width > height) {
+            if (width > maxDim) { height *= maxDim / width; width = maxDim; }
+          } else {
+            if (height > maxDim) { width *= maxDim / height; height = maxDim; }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', 0.6));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const triggerAvatar = () => { if (isHost) avatarInput.click(); };
+    avatarContainer.addEventListener('click', triggerAvatar);
+    btnUploadAvatar.addEventListener('click', triggerAvatar);
+
+    avatarInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, 140, (compressedData) => {
+        gameState.avatar = compressedData;
+        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        updateUI();
+        broadcastMessage({ type: 'AVATAR', image: compressedData });
+      });
+    });
+
+    function playSound(type) {
+      if (!isSoundOn) return;
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        if (type === 'draw') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          osc.start(); osc.stop(now + 0.3);
+        } else if (type === 'mist_start') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 3.4);
+          gain.gain.setValueAtTime(0.02, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 3.3);
+          gain.gain.linearRampToValueAtTime(0.001, now + 3.5);
+          osc.start(); osc.stop(now + 3.5);
+        } else if (type === 'pikaan') {
+          [523.25, 659.25, 783.99, 1046.50, 1567.98].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = idx === 4 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.03);
+            gain.gain.setValueAtTime(0.15, now + idx * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+            osc.start(now + idx * 0.03); osc.stop(now + 1.2);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function clearRevealTimers() {
+      revealTimers.forEach(t => clearTimeout(t));
+      revealTimers = [];
+    }
+
+    function runDramaticReveal(imgEl) {
+      clearRevealTimers();
+      modalCardBox.classList.remove('golden-glow-box');
+      pikaanFlashLayer.classList.add('hidden');
+      pikaanFlashLayer.classList.remove('pikaan-flash');
+
+      darkMistLayer.classList.remove('hidden', 'dark-mist-overlay');
+      mistStatusText.classList.remove('hidden');
+      void darkMistLayer.offsetWidth;
+      darkMistLayer.classList.add('dark-mist-overlay');
+
+      imgEl.classList.remove('mist-clear-reveal');
+      void imgEl.offsetWidth;
+      imgEl.classList.add('mist-clear-reveal');
+
+      playSound('mist_start');
+
+      revealTimers.push(setTimeout(() => {
+        mistStatusText.textContent = "✨ まもなく……！ ✨";
+      }, 1800));
+
+      revealTimers.push(setTimeout(() => {
+        darkMistLayer.classList.add('hidden');
+        mistStatusText.classList.add('hidden');
+        pikaanFlashLayer.classList.remove('hidden');
+        pikaanFlashLayer.classList.add('pikaan-flash');
+        modalCardBox.classList.add('golden-glow-box');
+        playSound('pikaan');
+
+        revealTimers.push(setTimeout(() => {
+          pikaanFlashLayer.classList.add('hidden');
+          pikaanFlashLayer.classList.remove('pikaan-flash');
+        }, 1200));
+      }, 3450));
+    }
+
+    function renderPrizes() {
+      prizeGrid.innerHTML = '';
+      gameState.prizes.forEach((p, i) => {
+        const card = document.createElement('div');
+        card.className = `prize-card rounded-xl flex flex-col items-center justify-center border-2 text-center cursor-pointer relative shadow-lg overflow-hidden ${
+          p.isOpen 
+            ? 'bg-[#fff6d6] border-[#d4af37] text-[#5c1313]' 
+            : 'bg-gradient-to-b from-[#a82d2d] to-[#731313] border-[#f9d77e] text-white'
+        }`;
+
+        if (p.isOpen) {
+          if (p.image) {
+            const revealClass = p.isRevealing ? 'mist-clear-reveal' : '';
+            card.innerHTML = `
+              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover ${revealClass}">
+              <div class="absolute inset-x-0 bottom-0 bg-black/75 text-white text-[8px] py-0.5 font-bold truncate leading-tight">${p.name}</div>
+              <span class="absolute top-1 left-1 bg-[#d4af37] text-[#5c1313] text-[8px] px-1 rounded font-bold christmas-font">No.${p.id}</span>
+              <span class="absolute top-1 right-1 bg-red-600 text-white text-[8px] px-1 rounded font-bold animate-pulse">OPEN</span>
+            `;
+          } else {
+            card.innerHTML = `
+              <span class="text-xs font-bold text-[#8b1a1a] christmas-font">No.${p.id}</span>
+              <span class="text-2xl my-0.5">🎁</span>
+              <span class="text-[9px] font-bold text-[#b51c1c] truncate px-1">${p.name}</span>
+              <span class="text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold">OPEN!</span>
+            `;
+          }
+        } else {
+          if (isHost && p.image) {
+            card.innerHTML = `
+              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover opacity-35 filter blur-[3px]">
+              <div class="absolute inset-0 bg-red-950/40 flex flex-col items-center justify-center p-1">
+                <span class="text-stroke text-sm font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
+                <span class="text-stroke text-[8px] text-white truncate max-w-full font-bold mt-1">${p.name}</span>
+                <span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1 rounded mt-1 font-bold">未開封</span>
+              </div>
+            `;
+          } else {
+            card.innerHTML = `
+              <span class="text-xs font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
+              <span class="text-xl my-1">🧧</span>
+              <span class="text-[8px] opacity-80 truncate max-w-full px-0.5 christmas-font">${p.name}</span>
+            `;
+          }
+        }
+
+        card.addEventListener('click', () => openPrizeModal(i));
+        prizeGrid.appendChild(card);
+      });
+    }
+
+    function openPrizeModal(index) {
+      activePrizeIndex = index;
+      const p = gameState.prizes[index];
+
+      clearRevealTimers();
+      modalNumberBadge.textContent = `No.${p.id}`;
+      modalTitle.textContent = p.name;
+      prizeNameInput.value = p.name;
+
+      modalPreviewImg.className = "hidden w-full h-full object-contain z-0";
+      darkMistLayer.classList.add('hidden');
+      pikaanFlashLayer.classList.add('hidden');
+      modalCardBox.classList.remove('golden-glow-box');
+
+      if (p.isOpen || isHost) {
+        if (p.image) {
+          modalNoPhotoText.classList.add('hidden');
+          modalPreviewImg.src = p.image;
+          modalPreviewImg.classList.remove('hidden');
+          if (p.isRevealing) runDramaticReveal(modalPreviewImg);
+        } else {
+          modalNoPhotoText.textContent = "📷 写真が登録されていません";
+          modalNoPhotoText.classList.remove('hidden');
+          modalPreviewImg.classList.add('hidden');
+        }
+      } else {
+        modalNoPhotoText.textContent = "🔒 この景品はまだ未開封です！";
+        modalNoPhotoText.classList.remove('hidden');
+        modalPreviewImg.classList.add('hidden');
+      }
+
+      btnOpenToggle.textContent = p.isOpen ? '🔒 閉じる' : '✨ じわじわオープン！';
+
+      if (isHost) {
+        modalHostSection.classList.remove('hidden');
+        modalGuestNotice.classList.add('hidden');
+      } else {
+        modalHostSection.classList.add('hidden');
+        modalGuestNotice.classList.toggle('hidden', !p.isOpen);
+      }
+
+      prizeModal.classList.remove('hidden');
+    }
+
+    closeModalBtn.addEventListener('click', () => {
+      clearRevealTimers();
+      prizeModal.classList.add('hidden');
+    });
+
+    btnSelectPhoto.addEventListener('click', () => imageInput.click());
+
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, 220, (compressedData) => {
+        modalNoPhotoText.classList.add('hidden');
+        modalPreviewImg.src = compressedData;
+        modalPreviewImg.classList.remove('hidden', 'mist-clear-reveal');
+        darkMistLayer.classList.add('hidden');
+      });
+    });
+
+    btnOpenToggle.addEventListener('click', () => {
+      const p = gameState.prizes[activePrizeIndex];
+      p.name = prizeNameInput.value || `景品 No.${p.id}`;
+      if (modalPreviewImg.src && modalPreviewImg.src.startsWith('data:image')) {
+        p.image = modalPreviewImg.src;
+      }
+
+      p.isOpen = !p.isOpen;
+
+      if (p.isOpen) {
+        p.isRevealing = true;
+        btnOpenToggle.textContent = '🔒 閉じる';
+        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        broadcastFullState(activePrizeIndex);
+        openPrizeModal(activePrizeIndex);
+        
+        setTimeout(() => {
+          p.isRevealing = false;
+          localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        }, 4800);
+      } else {
+        p.isRevealing = false;
+        btnOpenToggle.textContent = '✨ じわじわオープン！';
+        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        broadcastFullState();
+        renderPrizes();
+      }
+    });
+
+    btnSavePrize.addEventListener('click', () => {
+      if (activePrizeIndex === null) return;
+      const p = gameState.prizes[activePrizeIndex];
+      p.name = prizeNameInput.value || `景品 No.${p.id}`;
+      if (modalPreviewImg.src && modalPreviewImg.src.startsWith('data:image')) {
+        p.image = modalPreviewImg.src;
+      }
+      localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+      if (p.image) {
+        broadcastMessage({ type: 'PRIZE_IMG', index: activePrizeIndex, image: p.image });
+      }
+      broadcastFullState();
+      prizeModal.classList.add('hidden');
+      renderPrizes();
+    });
+
+    function updateUI() {
+      currentNumEl.textContent = gameState.currentNumber;
+
+      if (gameState.avatar) {
+        avatarImg.src = gameState.avatar;
+        avatarImg.classList.remove('hidden');
+        avatarPlaceholder.classList.add('hidden');
+      } else {
+        avatarImg.classList.add('hidden');
+        avatarPlaceholder.classList.remove('hidden');
+      }
+
+      if (!gameState.drawnNumbers || gameState.drawnNumbers.length === 0) {
+        historyContainer.innerHTML = '<span class="text-xs text-gray-400 italic">まだ抽選していません</span>';
+      } else {
+        historyContainer.innerHTML = gameState.drawnNumbers.map(n => `
+          <span class="bg-[#d4af37] text-[#5c1313] text-sm font-bold w-8 h-8 rounded-full flex items-center justify-center border border-white shadow-md christmas-font flex-shrink-0">
+            ${n}
+          </span>
+        `).join('');
+      }
+
+      renderPrizes();
+    }
+
+    drawBtn.addEventListener('click', () => {
+      if (!isHost) return;
+      if (!gameState.drawnNumbers) gameState.drawnNumbers = [];
+      if (gameState.drawnNumbers.length >= 75) {
+        alert('すべての数字(1〜75)が出尽くしました！');
+        return;
+      }
+      let nextNum;
+      do {
+        nextNum = Math.floor(Math.random() * 75) + 1;
+      } while (gameState.drawnNumbers.includes(nextNum));
+
+      let count = 0;
+      drawBtn.disabled = true;
+      const interval = setInterval(() => {
+        currentNumEl.textContent = Math.floor(Math.random() * 75) + 1;
+        count++;
+        if (count > 12) {
+          clearInterval(interval);
+          gameState.currentNumber = nextNum;
+          gameState.drawnNumbers.unshift(nextNum);
+          localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+          updateUI();
+          broadcastFullState();
+          playSound('draw');
+          drawBtn.disabled = false;
+        }
+      }, 70);
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      if (!isHost) return;
+      if (confirm('景品の位置（1〜16番）をシャッフルしますか？')) {
+        for (let i = gameState.prizes.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [gameState.prizes[i], gameState.prizes[j]] = [gameState.prizes[j], gameState.prizes[i]];
+        }
+        gameState.prizes.forEach((p, idx) => { p.id = idx + 1; });
+        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        updateUI();
+        broadcastFullState();
+        alert('景品をシャッフルしました！🔀');
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (!isHost) return;
+      if (confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？\n※登録した景品写真やイラストは消えません。')) {
+        gameState.currentNumber = '--';
+        gameState.drawnNumbers = [];
+        localStorage.setItem('bingo_state_v2', JSON.stringify(gameState));
+        updateUI();
+        broadcastFullState();
+      }
+    });
+
+    syncAllBtn.addEventListener('click', () => {
+      if (!isHost) return;
+      broadcastFullState();
+      syncAllBtn.textContent = '✅ 送信完了！';
+      setTimeout(() => { syncAllBtn.textContent = '📡 全員へ再同期'; }, 2000);
+    });
+
+    soundToggle.addEventListener('click', () => {
+      isSoundOn = !isSoundOn;
+      soundToggle.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ';
+    });
+
+    guestRefreshBtn.addEventListener('click', () => {
+      guestRefreshBtn.textContent = '⏳ 受信中...';
+      broadcastMessage({ type: 'REQUEST_STATE' });
+      setTimeout(() => { guestRefreshBtn.textContent = '🔄 最新に更新'; }, 1200);
+    });
+
+    applyModeUI();
+    startListening();
+    updateUI();
+  </script>
+</body>
+</html>
