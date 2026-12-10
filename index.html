@@ -31,16 +31,19 @@
     .prize-card:active {
       transform: scale(0.95);
     }
+    .text-stroke {
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+    }
   </style>
 </head>
 <body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
   <div class="snow"></div>
 
-  <!-- ヘッダー（特大イラスト固定表示） -->
+  <!-- ヘッダー（特大イラスト固定表示、絵文字なし） -->
   <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl relative z-20">
     <div class="max-w-md mx-auto flex flex-col items-center text-center gap-2">
       
-      <!-- フミヤサンタイラスト -->
+      <!-- フミヤサンタイラスト（絵文字なし・すっきり表示） -->
       <div class="relative flex-shrink-0">
         <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex items-center justify-center">
           <img id="avatarImg" src="27c776-2-original.jpg" 
@@ -48,9 +51,6 @@
                alt="フミヤサンタ" 
                class="w-full h-full object-cover">
         </div>
-        <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-0.5 rounded-full border-2 border-white shadow">
-          🎅 主催者
-        </span>
       </div>
 
       <!-- タイトル -->
@@ -125,7 +125,7 @@
         </span>
       </div>
 
-      <!-- 4x4 景品グリッド（写真が全面表示されるマス） -->
+      <!-- 4x4 景品グリッド（写真が主役） -->
       <div id="prizeGrid" class="grid grid-cols-4 gap-1.5">
         <!-- JSで16枚生成 -->
       </div>
@@ -136,7 +136,7 @@
 
   </main>
 
-  <!-- 特大景品モーダル（写真を画面いっぱいに大きく表示） -->
+  <!-- 特大景品モーダル -->
   <div id="prizeModal" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-3 hidden">
     <div class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3.5 shadow-2xl relative">
       <button id="closeModalBtn" class="absolute top-2 right-3 text-[#f9d77e] text-2xl font-bold">×</button>
@@ -146,7 +146,7 @@
         <h3 id="modalTitle" class="text-base font-bold text-white christmas-font mt-1">景品 No.1</h3>
       </div>
       
-      <!-- 【超特大】写真表示エリア -->
+      <!-- 特大写真表示エリア -->
       <div id="modalPhotoArea" class="w-full aspect-square bg-black/50 border-2 border-[#d4af37] rounded-xl flex flex-col items-center justify-center overflow-hidden relative shadow-inner">
         <span id="modalNoPhotoText" class="text-xs text-gray-300">📷 まだ景品写真が登録されていません</span>
         <img id="modalPreviewImg" src="" class="hidden w-full h-full object-contain">
@@ -230,7 +230,7 @@
         id: i + 1,
         isOpen: false,
         name: `景品 No.${i + 1}`,
-        image: null // base64写真データ
+        image: null
       }))
     };
 
@@ -242,14 +242,14 @@
       } catch(e) {}
     }
 
-    // 写真を超軽量に圧縮（通信で弾かれないサイズ）
+    // 写真を超軽量に圧縮
     function compressImage(file, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const max_size = 300; // 300pxに圧縮
+          const max_size = 300;
           let width = img.width;
           let height = img.height;
 
@@ -270,7 +270,6 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          // 超軽量JPEG（20〜30KB以下）
           const compressed = canvas.toDataURL('image/jpeg', 0.6);
           callback(compressed);
         };
@@ -321,7 +320,6 @@
         }`;
 
         if (p.isOpen) {
-          // オープン状態：写真が登録されていれば写真、なければプレゼント箱
           if (p.image) {
             card.innerHTML = `
               <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover">
@@ -342,9 +340,7 @@
             `;
           }
         } else {
-          // 未開封状態
           if (isHost && p.image) {
-            // 司会者はうっすら写真がプレビューできる
             card.innerHTML = `
               <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover opacity-40">
               <div class="absolute inset-0 bg-red-950/40 flex flex-col items-center justify-center p-1">
