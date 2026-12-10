@@ -39,20 +39,26 @@
 <body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
   <div class="snow"></div>
 
-  <!-- ヘッダー（フミヤサンタのイラスト） -->
+  <!-- ヘッダー -->
   <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-3 px-4 shadow-xl relative z-20">
     <div class="max-w-md mx-auto flex items-center justify-between gap-3">
-      <!-- 左：ご指定のイラスト -->
-      <div class="relative flex-shrink-0">
-        <div class="w-16 h-16 rounded-full border-4 border-[#d4af37] overflow-hidden bg-white shadow-lg">
-          <img src="27c776-2-original.jpg" 
-               onerror="this.src='https://raw.githubusercontent.com/sakoutakafumi-arch/bingo/main/27c776-2-original.jpg'"
-               alt="フミヤサンタ" 
-               class="w-full h-full object-cover">
+      <!-- 左：アイコン登録エリア -->
+      <div class="flex flex-col items-center gap-1 flex-shrink-0">
+        <div id="avatarContainer" class="relative cursor-pointer">
+          <div class="w-16 h-16 rounded-full border-4 border-[#d4af37] overflow-hidden bg-white shadow-lg flex items-center justify-center">
+            <img id="avatarImg" src="27c776-2-original.jpg" 
+                 onerror="this.src='https://raw.githubusercontent.com/sakoutakafumi-arch/bingo/main/27c776-2-original.jpg'"
+                 alt="フミヤサンタ" 
+                 class="w-full h-full object-cover">
+          </div>
+          <span class="absolute -bottom-1 -right-1 bg-[#d4af37] text-[#8b1a1a] text-[10px] font-bold px-1.5 rounded-full border border-white">
+            🎅
+          </span>
         </div>
-        <span class="absolute -bottom-1 -right-1 bg-[#d4af37] text-[#8b1a1a] text-[10px] font-bold px-1.5 rounded-full border border-white">
-          🎅
-        </span>
+        <!-- 司会者用：イラスト登録ボタン -->
+        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] text-[#5c1313] text-[9px] font-bold px-1.5 py-0.5 rounded border border-white shadow hover:brightness-110 christmas-font">
+          📷 イラスト登録
+        </button>
       </div>
       
       <!-- 中：タイトル -->
@@ -109,7 +115,7 @@
       <!-- 出た数字の履歴 -->
       <div class="mt-2 border-t border-[#265434] pt-2">
         <p class="text-[10px] text-[#a3c9ae] font-bold mb-1 christmas-font">出た数字の履歴</p>
-        <div id="historyContainer" class="flex flex-wrap justify-center gap-1 max-h-16 overflow-y-auto px-1">
+        <div id="historyContainer" class="flex flex-wrap justify-center gap-1.5 max-h-20 overflow-y-auto px-1 py-0.5">
           <span class="text-xs text-gray-400 italic">まだ抽選していません</span>
         </div>
       </div>
@@ -134,6 +140,7 @@
 
     <!-- 隠し写真選択input -->
     <input type="file" id="imageInput" accept="image/*" class="hidden">
+    <input type="file" id="avatarInput" accept="image/*" class="hidden">
 
   </main>
 
@@ -193,6 +200,12 @@
     const soundToggle = document.getElementById('soundToggle');
     const boardModeTip = document.getElementById('boardModeTip');
 
+    // アイコン関連
+    const avatarContainer = document.getElementById('avatarContainer');
+    const avatarImg = document.getElementById('avatarImg');
+    const btnUploadAvatar = document.getElementById('btnUploadAvatar');
+    const avatarInput = document.getElementById('avatarInput');
+
     // モーダル
     const prizeModal = document.getElementById('prizeModal');
     const closeModalBtn = document.getElementById('closeModalBtn');
@@ -216,6 +229,7 @@
       modeBadge.textContent = "🎤 司会者";
       modeBadge.className = "bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-1.5 rounded-lg border border-white shadow-inner flex-shrink-0 christmas-font";
       hostControls.classList.remove('hidden');
+      btnUploadAvatar.classList.remove('hidden');
       boardModeTip.textContent = "タップして写真登録・オープン";
     } else {
       modeBadge.textContent = "👥 参加者";
@@ -229,6 +243,7 @@
     let gameState = {
       currentNumber: '--',
       drawnNumbers: [],
+      avatar: null, // ホスト画像
       prizes: Array(16).fill(null).map((_, i) => ({
         id: i + 1,
         isOpen: false,
@@ -270,6 +285,25 @@
       }
     }
 
+    // アイコン画像アップロード
+    if (isHost) {
+      const triggerAvatar = () => avatarInput.click();
+      avatarContainer.addEventListener('click', triggerAvatar);
+      btnUploadAvatar.addEventListener('click', triggerAvatar);
+
+      avatarInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          gameState.avatar = event.target.result;
+          avatarImg.src = gameState.avatar;
+          channel.publish('state-update', gameState);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     // 16景品ボードの描画
     function renderPrizes() {
       prizeGrid.innerHTML = '';
@@ -282,7 +316,6 @@
         }`;
 
         if (p.isOpen) {
-          // オープン状態
           if (p.image) {
             card.innerHTML = `
               <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover">
@@ -303,9 +336,7 @@
             `;
           }
         } else {
-          // 未開封状態
           if (isHost && p.image) {
-            // 司会者は未開封でも写真がうっすらプレビュー（またはアイコン）
             card.innerHTML = `
               <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover opacity-35 filter blur-[1px]">
               <div class="absolute inset-0 bg-red-950/40 flex flex-col items-center justify-center p-1">
@@ -315,7 +346,6 @@
               </div>
             `;
           } else {
-            // 参加者、または写真未登録
             card.innerHTML = `
               <span class="text-sm font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
               <span class="text-lg my-0.5">🎁</span>
@@ -332,7 +362,6 @@
       });
     }
 
-    // モーダル
     function openPrizeModal(index) {
       activePrizeIndex = index;
       const p = gameState.prizes[index];
@@ -351,7 +380,6 @@
           modalPreviewImg.classList.add('hidden');
         }
       } else {
-        // 参加者で未オープン：写真は見せない
         modalNoPhotoText.textContent = "🔒 この景品はまだ未開封です！";
         modalNoPhotoText.classList.remove('hidden');
         modalPreviewImg.classList.add('hidden');
@@ -415,14 +443,20 @@
       renderPrizes();
     });
 
+    // 履歴・全体UIの更新
     function updateUI() {
       currentNumEl.textContent = gameState.currentNumber;
 
-      if (gameState.drawnNumbers.length === 0) {
+      if (gameState.avatar) {
+        avatarImg.src = gameState.avatar;
+      }
+
+      // 履歴ボールの描画
+      if (!gameState.drawnNumbers || gameState.drawnNumbers.length === 0) {
         historyContainer.innerHTML = '<span class="text-xs text-gray-400 italic">まだ抽選していません</span>';
       } else {
         historyContainer.innerHTML = gameState.drawnNumbers.map(n => `
-          <span class="bg-[#d4af37] text-[#5c1313] text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center border border-white shadow-md christmas-font">
+          <span class="bg-[#d4af37] text-[#5c1313] text-sm font-bold w-8 h-8 rounded-full flex items-center justify-center border border-white shadow-md christmas-font flex-shrink-0">
             ${n}
           </span>
         `).join('');
@@ -434,6 +468,7 @@
     // 抽選
     if (isHost) {
       drawBtn.addEventListener('click', () => {
+        if (!gameState.drawnNumbers) gameState.drawnNumbers = [];
         if (gameState.drawnNumbers.length >= 75) {
           alert('すべての数字(1〜75)が出尽くしました！');
           return;
@@ -452,7 +487,7 @@
           if (count > 12) {
             clearInterval(interval);
             gameState.currentNumber = nextNum;
-            gameState.drawnNumbers.unshift(nextNum);
+            gameState.drawnNumbers.unshift(nextNum); // 最新を先頭に追加
             channel.publish('state-update', gameState);
             playSound('draw');
             drawBtn.disabled = false;
@@ -460,15 +495,13 @@
         }, 70);
       });
 
-      // 🔀 景品シャッフル機能
+      // シャッフル
       shuffleBtn.addEventListener('click', () => {
         if (confirm('景品の位置（1〜16番）をシャッフルしますか？（写真や名前は維持されます）')) {
-          // フィッシャー–イェーツのシャッフル
           for (let i = gameState.prizes.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [gameState.prizes[i], gameState.prizes[j]] = [gameState.prizes[j], gameState.prizes[i]];
           }
-          // IDだけは1〜16に振り直す
           gameState.prizes.forEach((p, idx) => {
             p.id = idx + 1;
           });
@@ -479,10 +512,11 @@
 
       // リセット
       resetBtn.addEventListener('click', () => {
-        if (confirm('リセットして最初からやり直しますか？（写真や景品名もリセットされます）')) {
+        if (confirm('リセットして最初からやり直しますか？（抽選履歴、写真、景品名すべて初期化されます）')) {
           gameState = {
             currentNumber: '--',
             drawnNumbers: [],
+            avatar: gameState.avatar, // イラストは残す
             prizes: Array(16).fill(null).map((_, i) => ({
               id: i + 1,
               isOpen: false,
