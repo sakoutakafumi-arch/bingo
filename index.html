@@ -51,11 +51,10 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
     <button id="drawBtn" class="w-full bg-gradient-to-r from-[#d4af37] via-[#f7e492] to-[#c29b28] text-[#5c1313] text-lg py-3.5 rounded-xl border-b-4 border-[#9c7b1f] shadow-lg active:translate-y-0.5">
       🎲 次の数字を抽選！
     </button>
-    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-      <button id="shuffleBtn" class="bg-[#c2701b] border border-[#f9d77e] py-2 rounded-lg">🔀 景品シャッフル</button>
-      <button id="resetBtn" class="bg-[#4a1212] border border-[#d4af37] text-[#f7e492] py-2 rounded-lg">🔄 数字リセット</button>
-      <button id="syncBtn" class="bg-[#1b4d89] border border-[#93c5fd] py-2 rounded-lg">📡 全員へ再同期</button>
-      <button id="soundBtn" class="bg-[#284a12] border border-[#f7e492] py-2 rounded-lg">🔊 音: オン</button>
+    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+      <button id="shuffleBtn" class="bg-[#c2701b] border border-[#f9d77e] py-2 rounded-lg">🔀 シャッフル</button>
+      <button id="resetBtn" class="bg-[#4a1212] border border-[#d4af37] text-[#f7e492] py-2 rounded-lg">🔄 リセット</button>
+      <button id="syncBtn" class="bg-[#1b4d89] border border-[#93c5fd] py-2 rounded-lg">📡 再同期</button>
     </div>
   </div>
 
@@ -93,8 +92,7 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
   <div class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3 relative">
     <button id="closeModal" class="absolute top-2 right-3 text-[#f9d77e] text-2xl z-30">×</button>
     <div>
-      <span id="mBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded-full">No.1</span>
-      <h3 id="mTitle" class="text-base text-white mt-1 leading-snug">景品名</h3>
+      <span id="mBadge" class="bg-[#d4af37] text-[#5c1313] text-xs px-3 py-0.5 rounded-full font-bold">No.1</span>
     </div>
     <div class="w-full aspect-square bg-[#fffdf5] border-2 border-[#d4af37] rounded-xl flex items-center justify-center overflow-hidden relative p-3">
       <div id="flashLayer" class="hidden absolute inset-0 z-20 pointer-events-none"></div>
@@ -104,12 +102,8 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
       </div>
       <div id="mArtBox" class="w-full h-full flex items-center justify-center"></div>
     </div>
-    <div id="mHostBox" class="hidden space-y-2 pt-1 border-t border-[#265434]">
-      <input type="text" id="mNameInput" placeholder="景品名を変更できます" class="w-full bg-white text-black px-3 py-2 rounded-lg text-xs text-center">
-      <div class="flex gap-2">
-        <button id="mToggleOpen" class="flex-1 bg-[#8b1a1a] text-white py-2.5 rounded-lg text-xs border border-[#d4af37]">✨ オープン！</button>
-        <button id="mSave" class="flex-1 bg-[#284a12] text-white py-2.5 rounded-lg text-xs border border-[#f7e492]">名前を保存</button>
-      </div>
+    <div id="mHostBox" class="hidden pt-1 border-t border-[#265434]">
+      <button id="mToggleOpen" class="w-full bg-[#8b1a1a] text-white py-3 rounded-lg text-sm border border-[#d4af37] shadow">✨ オープン！</button>
     </div>
     <p id="mGuestMsg" class="hidden text-xs text-[#f9d77e]">🎉 おめでとうございます！ 🎉</p>
   </div>
@@ -125,18 +119,18 @@ try {
   document.getElementById('avatarSvgBox').innerHTML = HOST_AVATAR_SVG;
 
   const PRIZE_CATALOG = [
-    { key: 'india', name: 'インド料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ea580c"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#fde047" stroke-width="3"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">インド料理</text></svg>` },
-    { key: 'swiss', name: 'スイス料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#dc2626"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M56 20 H64 V28 H72 V36 H64 V44 H56 V36 H48 V28 H56 Z" fill="#ffffff" opacity="0.9"/><text x="60" y="74" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">スイス料理</text></svg>` },
-    { key: 'spain', name: 'スペイン料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#b91c1c"/><rect x="10" y="24" width="100" height="72" rx="8" fill="#facc15"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#991b1b" font-weight="bold">スペイン料理</text></svg>` },
-    { key: 'germany', name: 'ドイツ料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#18181b"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#eab308" stroke-width="3"/><line x1="20" y1="36" x2="100" y2="36" stroke="#dc2626" stroke-width="4"/><line x1="20" y1="84" x2="100" y2="84" stroke="#eab308" stroke-width="4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">ドイツ料理</text></svg>` },
-    { key: 'france', name: 'フランス菓子', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ffffff"/><rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="#1d4ed8" stroke-width="3"/><rect x="14" y="14" width="92" height="92" rx="7" fill="none" stroke="#dc2626" stroke-width="2"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#1e3a8a" font-weight="bold">フランス菓子</text></svg>` },
-    { key: 'italy', name: 'イタリア料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ffffff"/><rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="#15803d" stroke-width="3"/><rect x="14" y="14" width="92" height="92" rx="7" fill="none" stroke="#dc2626" stroke-width="2"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#14532d" font-weight="bold">イタリア料理</text></svg>` },
-    { key: 'japan', name: '日本料理', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fef2f2"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#dc2626" stroke-width="3"/><circle cx="60" cy="60" r="36" fill="#dc2626" opacity="0.14"/><text x="60" y="67" font-size="19" text-anchor="middle" fill="#991b1b" font-weight="bold">日本料理</text></svg>` },
-    { key: 'safety', name: '日々の安心', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#0284c7"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">日々の安心</text></svg>` },
-    { key: 'spice', name: '料理にひとふり', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#facc15"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#dc2626" stroke-width="3"/><text x="60" y="66" font-size="14.5" text-anchor="middle" fill="#991b1b" font-weight="bold">料理にひとふり</text></svg>` },
-    { key: 'hotdrink', name: 'ホットドリンク', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#78350f"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#fef3c7" stroke-width="2.5"/><text x="60" y="66" font-size="14.5" text-anchor="middle" fill="#fef3c7" font-weight="bold">ホットドリンク</text></svg>` },
-    { key: 'starbucks', name: '秘密のクーポン券', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#00704A"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold" letter-spacing="1">クーポン券</text></svg>` },
-    { key: 'aeoncinema', name: '特別クーポン券', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#000000"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#e0219c" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ff47b9" font-weight="bold" letter-spacing="1">クーポン券</text></svg>` }
+    { key: 'india', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ea580c"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#fde047" stroke-width="3"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">インド料理</text></svg>` },
+    { key: 'swiss', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#dc2626"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M56 20 H64 V28 H72 V36 H64 V44 H56 V36 H48 V28 H56 Z" fill="#ffffff" opacity="0.9"/><text x="60" y="74" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">スイス料理</text></svg>` },
+    { key: 'spain', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#b91c1c"/><rect x="10" y="24" width="100" height="72" rx="8" fill="#facc15"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#991b1b" font-weight="bold">スペイン料理</text></svg>` },
+    { key: 'germany', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#18181b"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#eab308" stroke-width="3"/><line x1="20" y1="36" x2="100" y2="36" stroke="#dc2626" stroke-width="4"/><line x1="20" y1="84" x2="100" y2="84" stroke="#eab308" stroke-width="4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">ドイツ料理</text></svg>` },
+    { key: 'france', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ffffff"/><rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="#1d4ed8" stroke-width="3"/><rect x="14" y="14" width="92" height="92" rx="7" fill="none" stroke="#dc2626" stroke-width="2"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#1e3a8a" font-weight="bold">フランス菓子</text></svg>` },
+    { key: 'italy', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ffffff"/><rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="#15803d" stroke-width="3"/><rect x="14" y="14" width="92" height="92" rx="7" fill="none" stroke="#dc2626" stroke-width="2"/><text x="60" y="67" font-size="16.5" text-anchor="middle" fill="#14532d" font-weight="bold">イタリア料理</text></svg>` },
+    { key: 'japan', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fef2f2"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#dc2626" stroke-width="3"/><circle cx="60" cy="60" r="36" fill="#dc2626" opacity="0.14"/><text x="60" y="67" font-size="19" text-anchor="middle" fill="#991b1b" font-weight="bold">日本料理</text></svg>` },
+    { key: 'safety', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#0284c7"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold">日々の安心</text></svg>` },
+    { key: 'spice', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#facc15"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#dc2626" stroke-width="3"/><text x="60" y="66" font-size="14.5" text-anchor="middle" fill="#991b1b" font-weight="bold">料理にひとふり</text></svg>` },
+    { key: 'hotdrink', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#78350f"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#fef3c7" stroke-width="2.5"/><text x="60" y="66" font-size="14.5" text-anchor="middle" fill="#fef3c7" font-weight="bold">ホットドリンク</text></svg>` },
+    { key: 'starbucks', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#00704A"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ffffff" font-weight="bold" letter-spacing="1">クーポン券</text></svg>` },
+    { key: 'aeoncinema', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#000000"/><rect x="10" y="10" width="100" height="100" rx="10" fill="none" stroke="#e0219c" stroke-width="2.5" stroke-dasharray="6 4"/><text x="60" y="67" font-size="18" text-anchor="middle" fill="#ff47b9" font-weight="bold" letter-spacing="1">クーポン券</text></svg>` }
   ];
 
   const INITIAL_KEYS = [
@@ -155,12 +149,11 @@ try {
   let isHost = sessionStorage.getItem('bingo_host') === '1';
 
   const MQTT_BROKER = 'wss://broker.hivemq.com:8884/mqtt';
-  const TOPIC_STATE = 'fumiya/bingo/2026/kurashiki/state2';
-  const TOPIC_REQ = 'fumiya/bingo/2026/kurashiki/req2';
-  const TOPIC_AVA = 'fumiya/bingo/2026/kurashiki/ava2';
+  const TOPIC_STATE = 'fumiya/bingo/2026/kurashiki/state3';
+  const TOPIC_REQ = 'fumiya/bingo/2026/kurashiki/req3';
+  const TOPIC_AVA = 'fumiya/bingo/2026/kurashiki/ava3';
 
   let client = null;
-  let isSoundOn = true;
   let activeIdx = null;
   let lastAppliedSeq = -1;
 
@@ -169,25 +162,25 @@ try {
     currentNumber: '--',
     drawnNumbers: [],
     avatar: null,
+    modalIdx: null,
     prizes: INITIAL_KEYS.map((key, i) => ({
       id: i + 1,
       key: key,
-      name: getCatalogItem(key).name,
       isOpen: false,
       isRevealing: false
     }))
   };
 
   try {
-    const raw = localStorage.getItem('bingo_mqtt_v2');
+    const raw = localStorage.getItem('bingo_mqtt_v3');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.prizes)) state = parsed;
     }
-  } catch (e) { localStorage.removeItem('bingo_mqtt_v2'); }
+  } catch (e) { localStorage.removeItem('bingo_mqtt_v3'); }
 
   function saveLocal() {
-    try { localStorage.setItem('bingo_mqtt_v2', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('bingo_mqtt_v3', JSON.stringify(state)); } catch (e) {}
   }
 
   function applyMode() {
@@ -224,12 +217,12 @@ try {
       isHost = !isHost;
       sessionStorage.setItem('bingo_host', isHost ? '1' : '0');
       applyMode();
-      if (isHost) publishState(null);
+      if (isHost) publishState();
       alert(isHost ? '🎤 司会者モードに切り替えました！' : '👥 参加者モードに切り替えました！');
     }
   });
 
-  function publishState(revealIdx = null) {
+  function publishState() {
     if (!isHost || !client || !client.connected) return;
     state.seq = (state.seq || 0) + 1;
     saveLocal();
@@ -238,8 +231,8 @@ try {
       q: state.seq,
       n: state.currentNumber,
       h: state.drawnNumbers,
-      p: state.prizes.map(p => [p.id, p.key, p.name, p.isOpen ? 1 : 0]),
-      r: revealIdx
+      p: state.prizes.map(p => [p.id, p.key, p.isOpen ? 1 : 0]),
+      m: state.modalIdx
     });
 
     client.publish(TOPIC_STATE, payload, { qos: 1, retain: true });
@@ -260,14 +253,15 @@ try {
     state.seq = incomingSeq;
     state.currentNumber = pkt.n;
     state.drawnNumbers = pkt.h || [];
+    state.modalIdx = (pkt.m !== undefined) ? pkt.m : null;
+
     if (Array.isArray(pkt.p) && pkt.p.length === 16) {
       state.prizes = pkt.p.map((arr, idx) => {
         const wasOpen = state.prizes[idx] ? state.prizes[idx].isOpen : false;
-        const nowOpen = arr[3] === 1;
+        const nowOpen = arr[2] === 1;
         return {
           id: arr[0],
           key: arr[1],
-          name: arr[2],
           isOpen: nowOpen,
           isRevealing: !wasOpen && nowOpen
         };
@@ -276,8 +270,11 @@ try {
     saveLocal();
     render();
 
-    if (pkt.r !== null && pkt.r !== undefined) {
-      openModal(pkt.r);
+    // 司会者画面の拡大表示（モーダル）開閉状態と完全同期
+    if (state.modalIdx !== null && state.modalIdx !== undefined) {
+      openModal(state.modalIdx, true);
+    } else {
+      closeModalUI();
     }
   }
 
@@ -296,7 +293,7 @@ try {
           stEl.className = 'text-emerald-300';
         }
         client.subscribe(TOPIC_REQ);
-        publishState(null);
+        publishState();
         if (state.avatar) {
           client.publish(TOPIC_AVA, state.avatar, { qos: 1, retain: true });
         }
@@ -318,7 +315,7 @@ try {
     client.on('message', (topic, message) => {
       const str = message.toString();
       if (isHost && topic === TOPIC_REQ) {
-        publishState(null);
+        publishState();
         if (state.avatar) client.publish(TOPIC_AVA, state.avatar, { qos: 1, retain: true });
         return;
       }
@@ -373,19 +370,6 @@ try {
     });
   };
 
-  function beep(freq, dur) {
-    if (!isSoundOn) return;
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.15, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-      o.start(); o.stop(ctx.currentTime + dur);
-    } catch (e) {}
-  }
-
   function render() {
     document.getElementById('currentNum').textContent = state.currentNumber;
 
@@ -415,27 +399,36 @@ try {
       }`;
       if (p.isOpen) {
         d.innerHTML = `
-          <div class="w-full h-full p-1 pb-3.5 ${p.isRevealing ? 'mist-clear-reveal' : ''}">${cat.svg}</div>
-          <div class="absolute inset-x-0 bottom-0 bg-black/80 text-white text-[8px] py-0.5 truncate px-0.5">${p.name}</div>
+          <div class="w-full h-full p-1 ${p.isRevealing ? 'mist-clear-reveal' : ''}">${cat.svg}</div>
           <span class="absolute top-1 left-1 bg-[#d4af37] text-[#5c1313] text-[8px] px-1 rounded">No.${p.id}</span>
         `;
       } else {
         d.innerHTML = isHost
-          ? `<div class="w-full h-full opacity-35 p-1">${cat.svg}</div><div class="absolute inset-0 flex flex-col items-center justify-center bg-black/30 p-0.5"><span class="text-xs text-[#f9d77e]">No.${p.id}</span><span class="text-[7px] text-white truncate max-w-full">${p.name}</span><span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1 rounded mt-0.5">未開封</span></div>`
+          ? `<div class="w-full h-full opacity-45 p-1">${cat.svg}</div><div class="absolute inset-0 flex flex-col items-center justify-center bg-black/25 p-0.5"><span class="text-xs text-[#f9d77e]">No.${p.id}</span><span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1.5 rounded mt-1">未開封</span></div>`
           : `<span class="text-xs text-[#f9d77e]">No.${p.id}</span><span class="text-2xl my-1">🎁</span><span class="text-[8px] text-[#f9d77e]">景品 ${p.id}</span>`;
       }
-      d.onclick = () => openModal(i);
+      d.onclick = () => {
+        if (isHost) {
+          state.modalIdx = i;
+          saveLocal();
+          publishState();
+        }
+        openModal(i, false);
+      };
       grid.appendChild(d);
     });
   }
 
-  function openModal(idx) {
+  function closeModalUI() {
+    document.getElementById('modal').classList.add('hidden');
+  }
+
+  function openModal(idx, fromSync = false) {
     activeIdx = idx;
     const p = state.prizes[idx];
+    if (!p) return;
     const cat = getCatalogItem(p.key);
     document.getElementById('mBadge').textContent = 'No.' + p.id;
-    document.getElementById('mTitle').textContent = (p.isOpen || isHost) ? p.name : `景品 No.${p.id}`;
-    document.getElementById('mNameInput').value = p.name;
 
     const closedBox = document.getElementById('mClosedBox');
     const artBox = document.getElementById('mArtBox');
@@ -450,7 +443,6 @@ try {
         setTimeout(() => {
           const fl = document.getElementById('flashLayer');
           fl.classList.remove('hidden'); fl.classList.add('pikaan-flash');
-          beep(880, 0.8);
           setTimeout(() => { fl.classList.add('hidden'); fl.classList.remove('pikaan-flash'); }, 1000);
         }, 3100);
       }
@@ -465,17 +457,24 @@ try {
     document.getElementById('modal').classList.remove('hidden');
   }
 
-  document.getElementById('closeModal').onclick = () => document.getElementById('modal').classList.add('hidden');
+  document.getElementById('closeModal').onclick = () => {
+    closeModalUI();
+    if (isHost) {
+      state.modalIdx = null;
+      saveLocal();
+      publishState();
+    }
+  };
 
   document.getElementById('mToggleOpen').onclick = () => {
     const p = state.prizes[activeIdx];
-    p.name = document.getElementById('mNameInput').value || p.name;
     p.isOpen = !p.isOpen;
     p.isRevealing = p.isOpen;
+    state.modalIdx = activeIdx;
     saveLocal();
     render();
-    publishState(p.isOpen ? activeIdx : null);
-    openModal(activeIdx);
+    publishState();
+    openModal(activeIdx, false);
     if (p.isOpen) {
       setTimeout(() => {
         p.isRevealing = false;
@@ -483,15 +482,6 @@ try {
         render();
       }, 4200);
     }
-  };
-
-  document.getElementById('mSave').onclick = () => {
-    const p = state.prizes[activeIdx];
-    p.name = document.getElementById('mNameInput').value || p.name;
-    saveLocal();
-    render();
-    publishState(null);
-    document.getElementById('modal').classList.add('hidden');
   };
 
   document.getElementById('drawBtn').onclick = () => {
@@ -505,7 +495,8 @@ try {
         clearInterval(iv);
         state.currentNumber = n;
         state.drawnNumbers.unshift(n);
-        saveLocal(); render(); publishState(null); beep(660, 0.3);
+        state.modalIdx = null;
+        saveLocal(); render(); publishState();
         btn.disabled = false;
       }
     }, 60);
@@ -518,23 +509,24 @@ try {
       [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
     }
     state.prizes.forEach((p, idx) => p.id = idx + 1);
-    saveLocal(); render(); publishState(null);
+    state.modalIdx = null;
+    saveLocal(); render(); publishState();
     alert('景品をシャッフルしました！🔀');
   };
 
   document.getElementById('resetBtn').onclick = () => {
     if (!isHost || !confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？')) return;
-    state.currentNumber = '--'; state.drawnNumbers = [];
-    saveLocal(); render(); publishState(null);
+    state.currentNumber = '--'; state.drawnNumbers = []; state.modalIdx = null;
+    saveLocal(); render(); publishState();
   };
 
   document.getElementById('syncBtn').onclick = () => {
-    publishState(null);
+    publishState();
     if (state.avatar && client && client.connected) {
       client.publish(TOPIC_AVA, state.avatar, { qos: 1, retain: true });
     }
   };
-  document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
+
   document.getElementById('refreshBtn').onclick = (e) => {
     e.target.textContent = '⏳ 要求中...';
     if (client && client.connected) {
