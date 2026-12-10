@@ -39,42 +39,44 @@
 <body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
   <div class="snow"></div>
 
-  <!-- ヘッダー -->
-  <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-3 px-4 shadow-xl relative z-20">
-    <div class="max-w-md mx-auto flex items-center justify-between gap-3">
-      <!-- 左：アイコン登録エリア -->
-      <div class="flex flex-col items-center gap-1 flex-shrink-0">
+  <!-- ヘッダー（イラストを大きく主役に） -->
+  <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl relative z-20">
+    <div class="max-w-md mx-auto flex flex-col items-center text-center gap-3">
+      
+      <!-- 特大イラストエリア -->
+      <div class="flex flex-col items-center gap-1.5">
         <div id="avatarContainer" class="relative cursor-pointer">
-          <div class="w-16 h-16 rounded-full border-4 border-[#d4af37] overflow-hidden bg-white shadow-lg flex items-center justify-center">
+          <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex items-center justify-center">
             <img id="avatarImg" src="27c776-2-original.jpg" 
                  onerror="this.src='https://raw.githubusercontent.com/sakoutakafumi-arch/bingo/main/27c776-2-original.jpg'"
                  alt="フミヤサンタ" 
                  class="w-full h-full object-cover">
           </div>
-          <span class="absolute -bottom-1 -right-1 bg-[#d4af37] text-[#8b1a1a] text-[10px] font-bold px-1.5 rounded-full border border-white">
-            🎅
+          <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-0.5 rounded-full border-2 border-white shadow">
+            🎅 主催者
           </span>
         </div>
-        <!-- 司会者用：イラスト登録ボタン -->
-        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] text-[#5c1313] text-[9px] font-bold px-1.5 py-0.5 rounded border border-white shadow hover:brightness-110 christmas-font">
-          📷 イラスト登録
+        <!-- 司会者専用：イラスト登録ボタン -->
+        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] hover:bg-[#e6c24a] text-[#5c1313] text-[10px] font-bold px-3 py-1 rounded-full border-2 border-white shadow-lg christmas-font transition-all">
+          📷 フミヤサンタのイラストを登録
         </button>
       </div>
-      
-      <!-- 中：タイトル -->
-      <div class="flex-grow text-center">
-        <h1 class="christmas-font text-[18px] sm:text-[21px] font-extrabold text-[#f9d77e] leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+
+      <!-- タイトル -->
+      <div class="space-y-1">
+        <h1 class="christmas-font text-[21px] sm:text-[24px] font-extrabold text-[#f9d77e] leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
           フミヤのビンゴパーティー
         </h1>
-        <p class="christmas-font text-xs text-white font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider mt-0.5">
-          ＆ 16景品ボード
-        </p>
+        <div class="flex items-center justify-center gap-2">
+          <span class="christmas-font text-sm text-white font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider">
+            ＆ 16景品ボード
+          </span>
+          <div id="modeBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded border border-white christmas-font">
+            参加者
+          </div>
+        </div>
       </div>
 
-      <!-- 右：モード表示バッジ -->
-      <div id="modeBadge" class="bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-1.5 rounded-lg border border-white shadow-inner flex-shrink-0 christmas-font">
-        参加者
-      </div>
     </div>
   </header>
 
@@ -115,7 +117,7 @@
       <!-- 出た数字の履歴 -->
       <div class="mt-2 border-t border-[#265434] pt-2">
         <p class="text-[10px] text-[#a3c9ae] font-bold mb-1 christmas-font">出た数字の履歴</p>
-        <div id="historyContainer" class="flex flex-wrap justify-center gap-1.5 max-h-20 overflow-y-auto px-1 py-0.5">
+        <div id="historyContainer" class="flex flex-wrap justify-center gap-1.5 max-h-24 overflow-y-auto px-1 py-1 bg-black/20 rounded-lg border border-[#1d4629]">
           <span class="text-xs text-gray-400 italic">まだ抽選していません</span>
         </div>
       </div>
@@ -243,7 +245,7 @@
     let gameState = {
       currentNumber: '--',
       drawnNumbers: [],
-      avatar: null, // ホスト画像
+      avatar: null,
       prizes: Array(16).fill(null).map((_, i) => ({
         id: i + 1,
         isOpen: false,
@@ -251,6 +253,42 @@
         image: null
       }))
     };
+
+    // 画像をリアルタイム通信用に圧縮・軽量化する関数
+    function compressImage(file, maxWidth, maxHeight, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height *= maxWidth / width;
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width *= maxHeight / height;
+              height = maxHeight;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // 軽量なJPEGに変換
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          callback(dataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
     function playSound(type) {
       if (!isSoundOn) return;
@@ -281,7 +319,7 @@
           osc.stop(audioCtx.currentTime + 0.4);
         }
       } catch (e) {
-        console.log("Audio play blocked", e);
+        console.log("Audio failed", e);
       }
     }
 
@@ -294,13 +332,12 @@
       avatarInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          gameState.avatar = event.target.result;
-          avatarImg.src = gameState.avatar;
+        // アイコンは180pxに軽量化
+        compressImage(file, 180, 180, (compressedData) => {
+          gameState.avatar = compressedData;
+          avatarImg.src = compressedData;
           channel.publish('state-update', gameState);
-        };
-        reader.readAsDataURL(file);
+        });
       });
     }
 
@@ -413,15 +450,12 @@
     imageInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target.result;
+      // 景品写真は360pxに軽量化
+      compressImage(file, 360, 360, (compressedData) => {
         modalNoPhotoText.classList.add('hidden');
-        modalPreviewImg.src = base64;
+        modalPreviewImg.src = compressedData;
         modalPreviewImg.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+      });
     });
 
     btnOpenToggle.addEventListener('click', () => {
@@ -516,7 +550,7 @@
           gameState = {
             currentNumber: '--',
             drawnNumbers: [],
-            avatar: gameState.avatar, // イラストは残す
+            avatar: gameState.avatar,
             prizes: Array(16).fill(null).map((_, i) => ({
               id: i + 1,
               isOpen: false,
