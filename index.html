@@ -153,10 +153,13 @@ try {
   if (params.get('mode') === 'host') sessionStorage.setItem('bingo_host', '1');
   let isHost = sessionStorage.getItem('bingo_host') === '1';
 
-  const TOPIC = 'fumiya-bingo-party-sakoutakafumi-2026';
+  // 新トピック（レート制限リセット＆超軽量パケット通信）
+  const TOPIC = 'fumiya-bingo-2026-fast-sync-v4';
   const NTFY_URL = 'https://ntfy.sh/' + TOPIC;
   let isSoundOn = true;
   let activeIdx = null;
+  let syncQueueTimer = null;
+  let pendingRevealIdx = null;
 
   let state = {
     currentNumber: '--',
@@ -172,15 +175,15 @@ try {
   };
 
   try {
-    const raw = localStorage.getItem('bingo_svg_v3');
+    const raw = localStorage.getItem('bingo_svg_v4');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.prizes) && parsed.prizes.length === 16) state = parsed;
     }
-  } catch (e) { localStorage.removeItem('bingo_svg_v3'); }
+  } catch (e) { localStorage.removeItem('bingo_svg_v4'); }
 
   function saveLocal() {
-    try { localStorage.setItem('bingo_svg_v3', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('bingo_svg_v4', JSON.stringify(state)); } catch (e) {}
   }
 
   function applyMode() {
@@ -222,33 +225,71 @@ try {
     }
   });
 
-  // 状態同期
-  async function sendState(revealIdx = null, includeAvatar = false) {
+  // 超軽量圧縮パケット生成（通信制限に引っかからない約250バイトのデータ）
+  function buildCompactPacket(revealIdx = null) {
+    return {
+      t: 'S',
+      c: state.currentNumber,
+      d: state.drawnNumbers,
+      p: state.prizes.map(x => [x.id, x.key, x.name, x.isOpen ? 1 : 0, x.isRevealing ? 1 : 0]),
+      r: revealIdx
+    };
+  }
+
+  function applyCompactPacket(pkt) {
+    state.currentNumber = pkt.c;
+    state.drawnNumbers = pkt.d || [];
+    if (Array.isArray(pkt.p) && pkt.p.length === 16) {
+      state.prizes = pkt.p.map(arr => ({
+        id: arr[0],
+        key: arr[1],
+        name: arr[2],
+        isOpen: arr[3] === 1,
+        isRevealing: arr[4] === 1
+      }));
+    }
+  }
+
+  // レートリミット回避・自動リトライ付き送信
+  async function postWithRetry(payloadObj, attempt = 1) {
     const stEl = document.getElementById('hostStatus');
-    if (stEl) stEl.textContent = '📡 送信中...';
     try {
-      const lightState = {
-        currentNumber: state.currentNumber,
-        drawnNumbers: state.drawnNumbers,
-        prizes: state.prizes
-      };
-      await fetch(NTFY_URL, {
+      const res = await fetch(NTFY_URL, {
         method: 'POST',
-        body: JSON.stringify({ type: 'SYNC', state: lightState, revealIdx })
+        body: JSON.stringify(payloadObj)
       });
-      if (includeAvatar && state.avatar) {
-        await fetch(NTFY_URL, {
-          method: 'POST',
-          body: JSON.stringify({ type: 'AVA', img: state.avatar })
-        });
-      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       if (stEl) {
         stEl.textContent = '● 同期完了！';
+        stEl.className = 'text-emerald-300';
         setTimeout(() => { stEl.textContent = '● 配信待機OK'; }, 1500);
       }
     } catch (e) {
-      if (stEl) stEl.textContent = '⚠️ 送信再試行中';
+      if (attempt <= 3) {
+        if (stEl) {
+          stEl.textContent = `⏳ 再送中(${attempt})...`;
+          stEl.className = 'text-amber-300';
+        }
+        setTimeout(() => postWithRetry(payloadObj, attempt + 1), 1500 * attempt);
+      } else if (stEl) {
+        stEl.textContent = '⚠️ 通信混雑・再同期を押してください';
+        stEl.className = 'text-red-300';
+      }
     }
+  }
+
+  function scheduleSync(revealIdx = null, immediate = false) {
+    if (revealIdx !== null) pendingRevealIdx = revealIdx;
+    const stEl = document.getElementById('hostStatus');
+    if (stEl) stEl.textContent = '📡 送信中...';
+
+    clearTimeout(syncQueueTimer);
+    const delay = immediate ? 50 : 350;
+    syncQueueTimer = setTimeout(() => {
+      const rIdx = pendingRevealIdx;
+      pendingRevealIdx = null;
+      postWithRetry(buildCompactPacket(rIdx));
+    }, delay);
   }
 
   function startSSE() {
@@ -257,7 +298,7 @@ try {
       if (!isHost) {
         document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
         document.getElementById('connText').textContent = 'リアルタイム接続完了';
-        fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'REQ' }) }).catch(()=>{});
+        fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'R' }) }).catch(()=>{});
       }
     };
     es.onerror = () => {
@@ -271,20 +312,23 @@ try {
         const env = JSON.parse(ev.data);
         if (!env.message) return;
         const msg = JSON.parse(env.message);
-        if (isHost && msg.type === 'REQ') {
-          sendState(null, true);
+        if (isHost && msg.t === 'R') {
+          scheduleSync(null, true);
+          if (state.avatar) {
+            setTimeout(() => {
+              fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'A', img: state.avatar }) }).catch(()=>{});
+            }, 600);
+          }
         }
         if (!isHost) {
-          if (msg.type === 'SYNC' && msg.state) {
-            state.currentNumber = msg.state.currentNumber;
-            state.drawnNumbers = msg.state.drawnNumbers;
-            state.prizes = msg.state.prizes;
+          if (msg.t === 'S') {
+            applyCompactPacket(msg);
             saveLocal();
             render();
-            if (msg.revealIdx !== null && msg.revealIdx !== undefined) {
-              openModal(msg.revealIdx);
+            if (msg.r !== null && msg.r !== undefined) {
+              openModal(msg.r);
             }
-          } else if (msg.type === 'AVA' && msg.img) {
+          } else if (msg.t === 'A' && msg.img) {
             state.avatar = msg.img;
             saveLocal();
             render();
@@ -294,21 +338,20 @@ try {
     };
   }
 
-  // フミヤサンタ画像を超軽量（85x85px / 約2KB）に圧縮して登録＆同期
   function compressAvatar(file, cb) {
     const r = new FileReader();
     r.onload = (e) => {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
-        const size = 85;
+        const size = 80;
         c.width = size;
         c.height = size;
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         c.getContext('2d').drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        cb(c.toDataURL('image/jpeg', 0.55));
+        cb(c.toDataURL('image/jpeg', 0.5));
       };
       img.src = e.target.result;
     };
@@ -324,7 +367,7 @@ try {
       state.avatar = data;
       saveLocal();
       render();
-      fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'AVA', img: data }) }).catch(()=>{});
+      fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'A', img: data }) }).catch(()=>{});
     });
   };
 
@@ -429,7 +472,7 @@ try {
     p.isRevealing = p.isOpen;
     saveLocal();
     render();
-    sendState(p.isOpen ? activeIdx : null, false);
+    scheduleSync(p.isOpen ? activeIdx : null, true);
     openModal(activeIdx);
     if (p.isOpen) {
       setTimeout(() => {
@@ -445,7 +488,7 @@ try {
     p.name = document.getElementById('mNameInput').value || p.name;
     saveLocal();
     render();
-    sendState(null, false);
+    scheduleSync(null, true);
     document.getElementById('modal').classList.add('hidden');
   };
 
@@ -460,7 +503,7 @@ try {
         clearInterval(iv);
         state.currentNumber = n;
         state.drawnNumbers.unshift(n);
-        saveLocal(); render(); sendState(null, false); beep(660, 0.3);
+        saveLocal(); render(); scheduleSync(null, false); beep(660, 0.3);
         btn.disabled = false;
       }
     }, 60);
@@ -473,21 +516,28 @@ try {
       [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
     }
     state.prizes.forEach((p, idx) => p.id = idx + 1);
-    saveLocal(); render(); sendState(null, false);
+    saveLocal(); render(); scheduleSync(null, true);
     alert('景品をシャッフルしました！🔀');
   };
 
   document.getElementById('resetBtn').onclick = () => {
     if (!isHost || !confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？')) return;
     state.currentNumber = '--'; state.drawnNumbers = [];
-    saveLocal(); render(); sendState(null, false);
+    saveLocal(); render(); scheduleSync(null, true);
   };
 
-  document.getElementById('syncBtn').onclick = () => sendState(null, true);
+  document.getElementById('syncBtn').onclick = () => {
+    scheduleSync(null, true);
+    if (state.avatar) {
+      setTimeout(() => {
+        fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'A', img: state.avatar }) }).catch(()=>{});
+      }, 600);
+    }
+  };
   document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
   document.getElementById('refreshBtn').onclick = (e) => {
     e.target.textContent = '⏳ 受信中...';
-    fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'REQ' }) }).catch(()=>{});
+    fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ t: 'R' }) }).catch(()=>{});
     setTimeout(() => { e.target.textContent = '🔄 最新に更新'; }, 1200);
   };
 
