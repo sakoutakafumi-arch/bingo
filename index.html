@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -39,27 +40,22 @@
 <body class="min-h-screen text-white pb-16 overflow-x-hidden relative">
   <div class="snow"></div>
 
-  <!-- ヘッダー（イラストを大きく主役に） -->
+  <!-- ヘッダー（フミヤサンタのイラストを大きく固定表示！） -->
   <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl relative z-20">
-    <div class="max-w-md mx-auto flex flex-col items-center text-center gap-3">
+    <div class="max-w-md mx-auto flex flex-col items-center text-center gap-2">
       
-      <!-- 特大イラストエリア -->
-      <div class="flex flex-col items-center gap-1.5">
-        <div id="avatarContainer" class="relative cursor-pointer">
-          <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex items-center justify-center">
-            <img id="avatarImg" src="27c776-2-original.jpg" 
-                 onerror="this.src='https://raw.githubusercontent.com/sakoutakafumi-arch/bingo/main/27c776-2-original.jpg'"
-                 alt="フミヤサンタ" 
-                 class="w-full h-full object-cover">
-          </div>
-          <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-0.5 rounded-full border-2 border-white shadow">
-            🎅 主催者
-          </span>
+      <!-- 特大フミヤサンタイラスト（最初から表示） -->
+      <div class="relative flex-shrink-0">
+        <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] shadow-2xl flex items-center justify-center">
+          <!-- ご指定のフミヤサンタイラスト（27c776-2-original.jpg）を直接表示 -->
+          <img src="27c776-2-original.jpg" 
+               onerror="this.src='https://raw.githubusercontent.com/sakoutakafumi-arch/bingo/main/27c776-2-original.jpg'"
+               alt="フミヤサンタ" 
+               class="w-full h-full object-cover">
         </div>
-        <!-- 司会者専用：イラスト登録ボタン -->
-        <button id="btnUploadAvatar" class="hidden bg-[#d4af37] hover:bg-[#e6c24a] text-[#5c1313] text-[10px] font-bold px-3 py-1 rounded-full border-2 border-white shadow-lg christmas-font transition-all">
-          📷 フミヤサンタのイラストを登録
-        </button>
+        <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-0.5 rounded-full border-2 border-white shadow">
+          🎅 主催者
+        </span>
       </div>
 
       <!-- タイトル -->
@@ -68,7 +64,7 @@
           フミヤのビンゴパーティー
         </h1>
         <div class="flex items-center justify-center gap-2">
-          <span class="christmas-font text-sm text-white font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider">
+          <span class="christmas-font text-sm text-[#f9d77e] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wider">
             ＆ 16景品ボード
           </span>
           <div id="modeBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded border border-white christmas-font">
@@ -134,56 +130,43 @@
         </span>
       </div>
 
-      <!-- 4x4 景品グリッド（写真が主役） -->
+      <!-- 4x4 景品グリッド -->
       <div id="prizeGrid" class="grid grid-cols-4 gap-1.5">
-        <!-- JSで生成 -->
+        <!-- JSで16枚生成 -->
       </div>
     </div>
 
-    <!-- 隠し写真選択input -->
-    <input type="file" id="imageInput" accept="image/*" class="hidden">
-    <input type="file" id="avatarInput" accept="image/*" class="hidden">
-
   </main>
 
-  <!-- 特大景品モーダル（写真を画面いっぱいに大きく表示） -->
-  <div id="prizeModal" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-3 hidden">
-    <div class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-4 max-w-sm w-full text-center space-y-3.5 shadow-2xl relative">
+  <!-- 景品オープンモーダル -->
+  <div id="prizeModal" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[#1c4527] border-4 border-[#d4af37] rounded-2xl p-5 max-w-sm w-full text-center space-y-4 shadow-2xl relative">
       <button id="closeModalBtn" class="absolute top-2 right-3 text-[#f9d77e] text-2xl font-bold">×</button>
       
-      <!-- 番号と景品名 -->
       <div>
-        <span id="modalNumberBadge" class="bg-[#d4af37] text-[#5c1313] text-[10px] font-bold px-2 py-0.5 rounded-full christmas-font">No.1</span>
-        <h3 id="modalTitle" class="text-base font-bold text-white christmas-font mt-1">景品名</h3>
+        <span id="modalNumberBadge" class="bg-[#d4af37] text-[#5c1313] text-xs font-bold px-3 py-0.5 rounded-full christmas-font">No.1</span>
+        <h3 id="modalTitle" class="text-lg font-bold text-[#f9d77e] christmas-font mt-1">景品 No.1</h3>
       </div>
       
-      <!-- 【超特大】写真表示エリア -->
-      <div id="modalPhotoArea" class="w-full aspect-square bg-black/50 border-2 border-[#d4af37] rounded-xl flex flex-col items-center justify-center overflow-hidden relative shadow-inner">
-        <span id="modalNoPhotoText" class="text-xs text-gray-300">📷 写真がありません</span>
-        <img id="modalPreviewImg" src="" class="hidden w-full h-full object-contain">
+      <!-- 特大景品イメージ -->
+      <div class="w-full aspect-square bg-gradient-to-b from-[#fff6d6] to-[#f7e094] border-2 border-[#d4af37] rounded-xl flex flex-col items-center justify-center overflow-hidden shadow-inner p-4">
+        <span class="text-6xl">🎁</span>
+        <span id="modalPrizeText" class="text-xl font-bold text-[#5c1313] mt-3 christmas-font">景品 No.1</span>
+        <span class="text-sm text-red-600 font-bold mt-1">✨ おめでとうございます！ ✨</span>
       </div>
 
-      <!-- 司会者専用操作パネル -->
-      <div id="modalHostSection" class="hidden space-y-2 pt-1 border-t border-[#265434]">
-        <input type="text" id="prizeNameInput" placeholder="景品名を入力（例：特賞 高級肉）" class="w-full bg-white text-black px-3 py-2 rounded-lg text-xs font-bold text-center">
-        
+      <!-- 司会者操作エリア -->
+      <div id="modalHostSection" class="hidden space-y-2 pt-2 border-t border-[#265434]">
+        <input type="text" id="prizeNameInput" placeholder="景品名を入力（例：特賞、お菓子セット）" class="w-full bg-white text-black px-3 py-2 rounded-lg text-sm font-bold text-center">
         <div class="flex gap-2">
-          <button id="btnSelectPhoto" class="flex-1 bg-[#d4af37] text-[#5c1313] font-bold py-2 rounded-lg text-xs christmas-font hover:brightness-110 flex items-center justify-center gap-1">
-            📷 写真を選択
+          <button id="btnOpenToggle" class="flex-1 bg-[#8b1a1a] text-white font-bold py-2.5 rounded-lg text-xs christmas-font border border-[#d4af37] hover:bg-[#a82d2d]">
+            🎁 オープンする
           </button>
-          <button id="btnOpenToggle" class="flex-1 bg-[#8b1a1a] text-white font-bold py-2 rounded-lg text-xs christmas-font border border-[#d4af37] hover:bg-[#a82d2d]">
-            🎁 オープン
+          <button id="btnSavePrize" class="flex-1 bg-[#284a12] text-white font-bold py-2.5 rounded-lg text-xs christmas-font border border-[#f7e492]">
+            決定・同期
           </button>
         </div>
-        
-        <button id="btnSavePrize" class="w-full bg-[#284a12] text-white font-bold py-2.5 rounded-lg text-xs christmas-font border border-[#f7e492] hover:bg-[#346117]">
-          保存して全員に同期する
-        </button>
       </div>
-      
-      <p id="modalGuestNotice" class="text-xs text-[#f9d77e] font-bold christmas-font hidden">
-        🎉 おめでとうございます！ 🎉
-      </p>
     </div>
   </div>
 
@@ -202,27 +185,15 @@
     const soundToggle = document.getElementById('soundToggle');
     const boardModeTip = document.getElementById('boardModeTip');
 
-    // アイコン関連
-    const avatarContainer = document.getElementById('avatarContainer');
-    const avatarImg = document.getElementById('avatarImg');
-    const btnUploadAvatar = document.getElementById('btnUploadAvatar');
-    const avatarInput = document.getElementById('avatarInput');
-
-    // モーダル
     const prizeModal = document.getElementById('prizeModal');
     const closeModalBtn = document.getElementById('closeModalBtn');
     const modalNumberBadge = document.getElementById('modalNumberBadge');
     const modalTitle = document.getElementById('modalTitle');
-    const modalPhotoArea = document.getElementById('modalPhotoArea');
-    const modalNoPhotoText = document.getElementById('modalNoPhotoText');
-    const modalPreviewImg = document.getElementById('modalPreviewImg');
+    const modalPrizeText = document.getElementById('modalPrizeText');
     const modalHostSection = document.getElementById('modalHostSection');
-    const modalGuestNotice = document.getElementById('modalGuestNotice');
-    const btnSelectPhoto = document.getElementById('btnSelectPhoto');
     const btnOpenToggle = document.getElementById('btnOpenToggle');
     const prizeNameInput = document.getElementById('prizeNameInput');
     const btnSavePrize = document.getElementById('btnSavePrize');
-    const imageInput = document.getElementById('imageInput');
 
     let isSoundOn = true;
     let activePrizeIndex = null;
@@ -231,12 +202,11 @@
       modeBadge.textContent = "🎤 司会者";
       modeBadge.className = "bg-[#d4af37] text-[#5c1313] text-xs font-bold px-2 py-1.5 rounded-lg border border-white shadow-inner flex-shrink-0 christmas-font";
       hostControls.classList.remove('hidden');
-      btnUploadAvatar.classList.remove('hidden');
-      boardModeTip.textContent = "タップして写真登録・オープン";
+      boardModeTip.textContent = "タップして景品名入力・オープン";
     } else {
       modeBadge.textContent = "👥 参加者";
       modeBadge.className = "bg-[#284a12] text-white text-xs font-bold px-2 py-1.5 rounded-lg border border-[#f7e492] shadow-inner flex-shrink-0 christmas-font";
-      boardModeTip.textContent = "出た景品が写真で表示されます";
+      boardModeTip.textContent = "出た景品が表示されます";
     }
 
     const ably = new Ably.Realtime('8U8jXg.nUj8Bg:09y2X9f6mNid7N5_Z2u4U8');
@@ -245,50 +215,12 @@
     let gameState = {
       currentNumber: '--',
       drawnNumbers: [],
-      avatar: null,
       prizes: Array(16).fill(null).map((_, i) => ({
         id: i + 1,
         isOpen: false,
-        name: `景品 No.${i + 1}`,
-        image: null
+        name: `景品 No.${i + 1}`
       }))
     };
-
-    // 画像をリアルタイム通信用に圧縮・軽量化する関数
-    function compressImage(file, maxWidth, maxHeight, callback) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxWidth) {
-              height *= maxWidth / width;
-              width = maxWidth;
-            }
-          } else {
-            if (height > maxHeight) {
-              width *= maxHeight / height;
-              height = maxHeight;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // 軽量なJPEGに変換
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
-          callback(dataUrl);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
 
     function playSound(type) {
       if (!isSoundOn) return;
@@ -319,26 +251,8 @@
           osc.stop(audioCtx.currentTime + 0.4);
         }
       } catch (e) {
-        console.log("Audio failed", e);
+        console.log("Audio play blocked", e);
       }
-    }
-
-    // アイコン画像アップロード
-    if (isHost) {
-      const triggerAvatar = () => avatarInput.click();
-      avatarContainer.addEventListener('click', triggerAvatar);
-      btnUploadAvatar.addEventListener('click', triggerAvatar);
-
-      avatarInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        // アイコンは180pxに軽量化
-        compressImage(file, 180, 180, (compressedData) => {
-          gameState.avatar = compressedData;
-          avatarImg.src = compressedData;
-          channel.publish('state-update', gameState);
-        });
-      });
     }
 
     // 16景品ボードの描画
@@ -346,49 +260,25 @@
       prizeGrid.innerHTML = '';
       gameState.prizes.forEach((p, i) => {
         const card = document.createElement('div');
-        card.className = `prize-card rounded-xl flex flex-col items-center justify-center border-2 text-center cursor-pointer relative shadow-lg overflow-hidden ${
+        card.className = `prize-card rounded-xl flex flex-col items-center justify-center p-1 border-2 text-center cursor-pointer relative shadow-lg ${
           p.isOpen 
-            ? 'bg-[#fff6d6] border-[#d4af37] text-[#5c1313]' 
+            ? 'bg-gradient-to-b from-[#fff6d6] to-[#f7e094] border-[#d4af37] text-[#5c1313]' 
             : 'bg-gradient-to-b from-[#a82d2d] to-[#731313] border-[#f9d77e] text-white'
         }`;
 
         if (p.isOpen) {
-          if (p.image) {
-            card.innerHTML = `
-              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover">
-              <div class="absolute inset-x-0 bottom-0 bg-black/75 text-white text-[8px] py-0.5 font-bold truncate leading-tight">
-                ${p.name}
-              </div>
-              <span class="absolute top-1 left-1 bg-[#d4af37] text-[#5c1313] text-[8px] px-1 rounded font-bold christmas-font">
-                No.${p.id}
-              </span>
-              <span class="absolute top-1 right-1 bg-red-600 text-white text-[8px] px-1 rounded font-bold">OPEN</span>
-            `;
-          } else {
-            card.innerHTML = `
-              <span class="text-xs font-bold text-[#8b1a1a] christmas-font">No.${p.id}</span>
-              <span class="text-xl">🎁</span>
-              <span class="text-[8px] font-bold text-[#b51c1c] truncate px-1 mt-0.5">${p.name}</span>
-              <span class="text-[7px] bg-red-600 text-white px-1 rounded font-bold mt-0.5">OPEN!</span>
-            `;
-          }
+          card.innerHTML = `
+            <span class="text-xs font-bold text-[#8b1a1a] christmas-font">No.${p.id}</span>
+            <span class="text-2xl my-0.5">🎁</span>
+            <span class="text-[9px] font-bold text-[#b51c1c] truncate px-1">${p.name}</span>
+            <span class="text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold">OPEN!</span>
+          `;
         } else {
-          if (isHost && p.image) {
-            card.innerHTML = `
-              <img src="${p.image}" class="absolute inset-0 w-full h-full object-cover opacity-35 filter blur-[1px]">
-              <div class="absolute inset-0 bg-red-950/40 flex flex-col items-center justify-center p-1">
-                <span class="text-stroke text-sm font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
-                <span class="text-stroke text-[8px] text-white truncate max-w-full font-bold mt-1">${p.name}</span>
-                <span class="bg-[#d4af37] text-[#5c1313] text-[7px] px-1 rounded mt-1 font-bold">未開封</span>
-              </div>
-            `;
-          } else {
-            card.innerHTML = `
-              <span class="text-sm font-bold christmas-font text-[#f9d77e]">No.${p.id}</span>
-              <span class="text-lg my-0.5">🎁</span>
-              <span class="text-[8px] opacity-80 truncate max-w-full px-0.5 christmas-font">${p.name}</span>
-            `;
-          }
+          card.innerHTML = `
+            <span class="text-xs font-bold christmas-font">No.${p.id}</span>
+            <span class="text-xl my-1">🧧</span>
+            <span class="text-[8px] opacity-80 truncate max-w-full px-0.5 christmas-font">${p.name}</span>
+          `;
         }
 
         card.addEventListener('click', () => {
@@ -405,35 +295,15 @@
 
       modalNumberBadge.textContent = `No.${p.id}`;
       modalTitle.textContent = p.name;
+      modalPrizeText.textContent = p.name;
       prizeNameInput.value = p.name;
-
-      if (p.isOpen || isHost) {
-        if (p.image) {
-          modalNoPhotoText.classList.add('hidden');
-          modalPreviewImg.src = p.image;
-          modalPreviewImg.classList.remove('hidden');
-        } else {
-          modalNoPhotoText.classList.remove('hidden');
-          modalPreviewImg.classList.add('hidden');
-        }
-      } else {
-        modalNoPhotoText.textContent = "🔒 この景品はまだ未開封です！";
-        modalNoPhotoText.classList.remove('hidden');
-        modalPreviewImg.classList.add('hidden');
-      }
 
       btnOpenToggle.textContent = p.isOpen ? '🔒 閉じる' : '🎁 オープンする';
 
       if (isHost) {
         modalHostSection.classList.remove('hidden');
-        modalGuestNotice.classList.add('hidden');
       } else {
         modalHostSection.classList.add('hidden');
-        if (p.isOpen) {
-          modalGuestNotice.classList.remove('hidden');
-        } else {
-          modalGuestNotice.classList.add('hidden');
-        }
       }
 
       prizeModal.classList.remove('hidden');
@@ -441,21 +311,6 @@
 
     closeModalBtn.addEventListener('click', () => {
       prizeModal.classList.add('hidden');
-    });
-
-    btnSelectPhoto.addEventListener('click', () => {
-      imageInput.click();
-    });
-
-    imageInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      // 景品写真は360pxに軽量化
-      compressImage(file, 360, 360, (compressedData) => {
-        modalNoPhotoText.classList.add('hidden');
-        modalPreviewImg.src = compressedData;
-        modalPreviewImg.classList.remove('hidden');
-      });
     });
 
     btnOpenToggle.addEventListener('click', () => {
@@ -469,9 +324,6 @@
       if (activePrizeIndex === null) return;
       const p = gameState.prizes[activePrizeIndex];
       p.name = prizeNameInput.value || `景品 No.${p.id}`;
-      if (modalPreviewImg.src && modalPreviewImg.src.startsWith('data:image')) {
-        p.image = modalPreviewImg.src;
-      }
       channel.publish('state-update', gameState);
       prizeModal.classList.add('hidden');
       renderPrizes();
@@ -480,10 +332,6 @@
     // 履歴・全体UIの更新
     function updateUI() {
       currentNumEl.textContent = gameState.currentNumber;
-
-      if (gameState.avatar) {
-        avatarImg.src = gameState.avatar;
-      }
 
       // 履歴ボールの描画
       if (!gameState.drawnNumbers || gameState.drawnNumbers.length === 0) {
@@ -521,7 +369,7 @@
           if (count > 12) {
             clearInterval(interval);
             gameState.currentNumber = nextNum;
-            gameState.drawnNumbers.unshift(nextNum); // 最新を先頭に追加
+            gameState.drawnNumbers.unshift(nextNum);
             channel.publish('state-update', gameState);
             playSound('draw');
             drawBtn.disabled = false;
@@ -531,7 +379,7 @@
 
       // シャッフル
       shuffleBtn.addEventListener('click', () => {
-        if (confirm('景品の位置（1〜16番）をシャッフルしますか？（写真や名前は維持されます）')) {
+        if (confirm('景品の位置（1〜16番）をシャッフルしますか？')) {
           for (let i = gameState.prizes.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [gameState.prizes[i], gameState.prizes[j]] = [gameState.prizes[j], gameState.prizes[i]];
@@ -546,16 +394,14 @@
 
       // リセット
       resetBtn.addEventListener('click', () => {
-        if (confirm('リセットして最初からやり直しますか？（抽選履歴、写真、景品名すべて初期化されます）')) {
+        if (confirm('リセットして最初からやり直しますか？')) {
           gameState = {
             currentNumber: '--',
             drawnNumbers: [],
-            avatar: gameState.avatar,
             prizes: Array(16).fill(null).map((_, i) => ({
               id: i + 1,
               isOpen: false,
-              name: `景品 No.${i + 1}`,
-              image: null
+              name: `景品 No.${i + 1}`
             }))
           };
           channel.publish('state-update', gameState);
