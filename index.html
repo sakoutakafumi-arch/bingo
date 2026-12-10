@@ -26,11 +26,13 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
 <header class="bg-[#8b1a1a] border-b-4 border-[#d4af37] py-4 px-4 shadow-xl text-center">
   <div class="max-w-md mx-auto flex flex-col items-center gap-2">
     <div id="avatarBox" class="relative cursor-pointer">
-      <div id="avatarCircle" class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] flex items-center justify-center shadow-lg">
-        <!-- デフォルト内蔵イラスト -->
+      <div class="w-24 h-24 rounded-full border-4 border-[#d4af37] overflow-hidden bg-[#2a0808] flex items-center justify-center shadow-lg relative">
+        <img id="avatarImg" src="" class="hidden w-full h-full object-cover">
+        <div id="avatarSvgBox" class="w-full h-full"></div>
       </div>
       <span class="absolute bottom-0 right-0 bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded-full border border-white">主催者</span>
     </div>
+    <button id="btnAvatar" class="hidden bg-[#d4af37] text-[#5c1313] text-[10px] px-3 py-1 rounded-full border border-white shadow">📷 フミヤサンタ画像を登録</button>
     <h1 id="secretTitle" class="text-xl sm:text-2xl text-[#f9d77e] drop-shadow select-none cursor-pointer">フミヤのビンゴパーティー</h1>
     <div class="flex items-center justify-center gap-2">
       <span class="text-xs text-[#f9d77e]">＆ 16景品ボード</span>
@@ -82,6 +84,8 @@ body { font-family: 'Mochiy Pop One', sans-serif; background: radial-gradient(#1
     </div>
     <div id="prizeGrid" class="grid grid-cols-4 gap-1.5"></div>
   </div>
+
+  <input type="file" id="avaInput" accept="image/*" class="hidden">
 </main>
 
 <div id="modal" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-3 hidden">
@@ -116,11 +120,9 @@ try {
     document.getElementById('inAppBanner').classList.remove('hidden');
   }
 
-  // 主催者イラスト（SVG）
   const HOST_AVATAR_SVG = `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#8b1a1a"/><circle cx="50" cy="56" r="24" fill="#ffe0bd"/><path d="M26 48 Q50 25 74 48" fill="#2b1d16"/><rect x="33" y="48" width="14" height="10" rx="3" fill="none" stroke="#333" stroke-width="2"/><rect x="53" y="48" width="14" height="10" rx="3" fill="none" stroke="#333" stroke-width="2"/><line x1="47" y1="53" x2="53" y2="53" stroke="#333" stroke-width="2"/><circle cx="40" cy="53" r="2.2" fill="#222"/><circle cx="60" cy="53" r="2.2" fill="#222"/><rect x="36" y="60" width="28" height="14" rx="4" fill="#fff" stroke="#ddd"/><path d="M24 38 L50 10 L76 38 Z" fill="#d92626"/><rect x="22" y="34" width="56" height="8" rx="4" fill="#fff"/><circle cx="78" cy="24" r="6" fill="#fff"/><path d="M22 95 Q50 75 78 95" fill="#d92626"/></svg>`;
-  document.getElementById('avatarCircle').innerHTML = HOST_AVATAR_SVG;
+  document.getElementById('avatarSvgBox').innerHTML = HOST_AVATAR_SVG;
 
-  // 16景品マスターデータ（超軽量SVGイラスト付き）
   const PRIZE_CATALOG = [
     { key: 'baum', name: 'フルーツバウムクーヘン', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fde68a"/><circle cx="54" cy="66" r="30" fill="#d97706"/><circle cx="54" cy="66" r="24" fill="#fef3c7"/><circle cx="54" cy="66" r="18" fill="#f59e0b"/><circle cx="54" cy="66" r="10" fill="#fde68a"/><circle cx="82" cy="48" r="12" fill="#3b82f6"/><circle cx="92" cy="64" r="10" fill="#e11d48"/><path d="M74 36 Q84 26 94 34 Q84 42 74 36" fill="#16a34a"/><text x="60" y="108" font-size="11" text-anchor="middle" fill="#78350f" font-weight="bold">KALDI バウム</text></svg>` },
     { key: 'kouign', name: 'ぬって焼いたらクイニーアマン', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#fef08a"/><rect x="28" y="20" width="64" height="46" rx="8" fill="#f59e0b"/><rect x="34" y="26" width="52" height="34" rx="5" fill="#b45309"/><ellipse cx="60" cy="82" rx="34" ry="18" fill="#1e3a8a"/><ellipse cx="60" cy="77" rx="34" ry="15" fill="#fff"/><ellipse cx="60" cy="77" rx="26" ry="10" fill="#d97706"/><text x="60" y="112" font-size="10" text-anchor="middle" fill="#1e3a8a" font-weight="bold">クイニーアマン</text></svg>` },
@@ -136,7 +138,6 @@ try {
     { key: 'aeoncinema', name: 'イオンシネマ鑑賞券＋セット', svg: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="14" fill="#ede9fe"/><rect x="20" y="22" width="80" height="30" rx="5" fill="#7c3aed" stroke="#facc15" stroke-width="2"/><text x="60" y="41" font-size="10" text-anchor="middle" fill="#fff" font-weight="bold">AEON CINEMA 鑑賞券</text><path d="M32 62 H56 L52 94 H36 Z" fill="#ef4444"/><line x1="40" y1="62" x2="41" y2="94" stroke="#fff" stroke-width="3"/><line x1="48" y1="62" x2="47" y2="94" stroke="#fff" stroke-width="3"/><circle cx="38" cy="58" r="5" fill="#fef08a"/><circle cx="45" cy="56" r="6" fill="#fde047"/><circle cx="51" cy="59" r="5" fill="#fef08a"/><path d="M68 64 H90 L87 94 H71 Z" fill="#3b82f6"/><line x1="82" y1="50" x2="79" y2="64" stroke="#ef4444" stroke-width="3"/><text x="60" y="111" font-size="10" text-anchor="middle" fill="#4c1d95" font-weight="bold">映画＋ポップコーンセット</text></svg>` }
   ];
 
-  // 16個の初期配置（1〜10は各1個、11〜14はスタバ4個、15〜16はイオンシネマ2個）
   const INITIAL_KEYS = [
     'baum', 'kouign', 'napolitan', 'paella', 'rosti',
     'curry', 'latte', 'calendar', 'yuzu', 'mochi',
@@ -160,6 +161,7 @@ try {
   let state = {
     currentNumber: '--',
     drawnNumbers: [],
+    avatar: null,
     prizes: INITIAL_KEYS.map((key, i) => ({
       id: i + 1,
       key: key,
@@ -170,32 +172,35 @@ try {
   };
 
   try {
-    const raw = localStorage.getItem('bingo_svg_v1');
+    const raw = localStorage.getItem('bingo_svg_v2');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.prizes) && parsed.prizes.length === 16) state = parsed;
     }
-  } catch (e) { localStorage.removeItem('bingo_svg_v1'); }
+  } catch (e) { localStorage.removeItem('bingo_svg_v2'); }
 
   function saveLocal() {
-    try { localStorage.setItem('bingo_svg_v1', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('bingo_svg_v2', JSON.stringify(state)); } catch (e) {}
   }
 
   function applyMode() {
     const badge = document.getElementById('modeBadge');
     const hostPanel = document.getElementById('hostPanel');
     const guestBar = document.getElementById('guestBar');
+    const btnAvatar = document.getElementById('btnAvatar');
     const boardTip = document.getElementById('boardTip');
     if (isHost) {
       badge.textContent = '🎤 司会者';
       badge.className = 'bg-[#d4af37] text-[#5c1313] text-[10px] px-2 py-0.5 rounded border border-white';
       hostPanel.classList.remove('hidden');
+      btnAvatar.classList.remove('hidden');
       guestBar.classList.add('hidden');
       boardTip.textContent = 'タップして景品オープン';
     } else {
       badge.textContent = '👥 参加者';
       badge.className = 'bg-[#284a12] text-white text-[10px] px-2 py-0.5 rounded border border-[#f7e492]';
       hostPanel.classList.add('hidden');
+      btnAvatar.classList.add('hidden');
       guestBar.classList.remove('hidden');
       boardTip.textContent = '出た景品が表示されます';
     }
@@ -217,15 +222,26 @@ try {
     }
   });
 
-  // 超軽量データ同期（画像データを含まないため100%即座に届く）
-  async function sendState(revealIdx = null) {
+  // 状態同期（アバターは別送信にして軽量維持）
+  async function sendState(revealIdx = null, includeAvatar = false) {
     const stEl = document.getElementById('hostStatus');
     if (stEl) stEl.textContent = '📡 送信中...';
     try {
+      const lightState = {
+        currentNumber: state.currentNumber,
+        drawnNumbers: state.drawnNumbers,
+        prizes: state.prizes
+      };
       await fetch(NTFY_URL, {
         method: 'POST',
-        body: JSON.stringify({ type: 'SYNC', state, revealIdx })
+        body: JSON.stringify({ type: 'SYNC', state: lightState, revealIdx })
       });
+      if (includeAvatar && state.avatar) {
+        await fetch(NTFY_URL, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'AVA', img: state.avatar })
+        });
+      }
       if (stEl) {
         stEl.textContent = '● 同期完了！';
         setTimeout(() => { stEl.textContent = '● 配信待機OK'; }, 1500);
@@ -256,19 +272,61 @@ try {
         if (!env.message) return;
         const msg = JSON.parse(env.message);
         if (isHost && msg.type === 'REQ') {
-          sendState();
+          sendState(null, true);
         }
-        if (!isHost && msg.type === 'SYNC' && msg.state) {
-          state = msg.state;
-          saveLocal();
-          render();
-          if (msg.revealIdx !== null && msg.revealIdx !== undefined) {
-            openModal(msg.revealIdx);
+        if (!isHost) {
+          if (msg.type === 'SYNC' && msg.state) {
+            state.currentNumber = msg.state.currentNumber;
+            state.drawnNumbers = msg.state.drawnNumbers;
+            state.prizes = msg.state.prizes;
+            saveLocal();
+            render();
+            if (msg.revealIdx !== null && msg.revealIdx !== undefined) {
+              openModal(msg.revealIdx);
+            }
+          } else if (msg.type === 'AVA' && msg.img) {
+            state.avatar = msg.img;
+            saveLocal();
+            render();
           }
         }
       } catch (e) {}
     };
   }
+
+  // フミヤサンタ画像を超軽量（85x85px / 約2KB）に圧縮して登録＆同期
+  function compressAvatar(file, cb) {
+    const r = new FileReader();
+    r.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const size = 85;
+        c.width = size;
+        c.height = size;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        c.getContext('2d').drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        cb(c.toDataURL('image/jpeg', 0.55));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  const triggerAvatar = () => { if (isHost) document.getElementById('avaInput').click(); };
+  document.getElementById('avatarBox').onclick = triggerAvatar;
+  document.getElementById('btnAvatar').onclick = triggerAvatar;
+  document.getElementById('avaInput').onchange = (e) => {
+    if (!e.target.files[0]) return;
+    compressAvatar(e.target.files[0], (data) => {
+      state.avatar = data;
+      saveLocal();
+      render();
+      fetch(NTFY_URL, { method: 'POST', body: JSON.stringify({ type: 'AVA', img: data }) }).catch(()=>{});
+    });
+  };
 
   function beep(freq, dur) {
     if (!isSoundOn) return;
@@ -285,6 +343,18 @@ try {
 
   function render() {
     document.getElementById('currentNum').textContent = state.currentNumber;
+
+    const aImg = document.getElementById('avatarImg');
+    const aSvg = document.getElementById('avatarSvgBox');
+    if (state.avatar) {
+      aImg.src = state.avatar;
+      aImg.classList.remove('hidden');
+      aSvg.classList.add('hidden');
+    } else {
+      aImg.classList.add('hidden');
+      aSvg.classList.remove('hidden');
+    }
+
     const hBox = document.getElementById('historyBox');
     hBox.innerHTML = (!state.drawnNumbers || state.drawnNumbers.length === 0)
       ? '<span class="text-xs text-gray-400">まだ抽選していません</span>'
@@ -359,7 +429,7 @@ try {
     p.isRevealing = p.isOpen;
     saveLocal();
     render();
-    sendState(p.isOpen ? activeIdx : null);
+    sendState(p.isOpen ? activeIdx : null, false);
     openModal(activeIdx);
     if (p.isOpen) {
       setTimeout(() => {
@@ -375,7 +445,7 @@ try {
     p.name = document.getElementById('mNameInput').value || p.name;
     saveLocal();
     render();
-    sendState();
+    sendState(null, false);
     document.getElementById('modal').classList.add('hidden');
   };
 
@@ -390,7 +460,7 @@ try {
         clearInterval(iv);
         state.currentNumber = n;
         state.drawnNumbers.unshift(n);
-        saveLocal(); render(); sendState(); beep(660, 0.3);
+        saveLocal(); render(); sendState(null, false); beep(660, 0.3);
         btn.disabled = false;
       }
     }, 60);
@@ -403,17 +473,17 @@ try {
       [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
     }
     state.prizes.forEach((p, idx) => p.id = idx + 1);
-    saveLocal(); render(); sendState();
+    saveLocal(); render(); sendState(null, false);
     alert('景品をシャッフルしました！🔀');
   };
 
   document.getElementById('resetBtn').onclick = () => {
     if (!isHost || !confirm('ビンゴの数字（現在の数字と履歴）だけをリセットしますか？')) return;
     state.currentNumber = '--'; state.drawnNumbers = [];
-    saveLocal(); render(); sendState();
+    saveLocal(); render(); sendState(null, false);
   };
 
-  document.getElementById('syncBtn').onclick = () => sendState();
+  document.getElementById('syncBtn').onclick = () => sendState(null, true);
   document.getElementById('soundBtn').onclick = (e) => { isSoundOn = !isSoundOn; e.target.textContent = isSoundOn ? '🔊 音: オン' : '🔇 音: オフ'; };
   document.getElementById('refreshBtn').onclick = (e) => {
     e.target.textContent = '⏳ 受信中...';
